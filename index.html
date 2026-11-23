@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECBC United & KX 主题活动月扭蛋幸运屋 | ECBC United & KX Theme Campaign Month Gacha Lucky House</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入全屏五彩纸屑礼花特效库 -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- 引入 Supabase JS v2 SDK 实现多端实时同步 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Fredoka:wght@600;700&display=swap');
+
+    :root {
+      --border-ink: #1A0B3B;
+      --neon-blue: #1018FF;
+      --neon-purple: #7B09FF;
+      --neon-magenta: #DF00FF;
+      --neon-cyan: #00F5D4;
+      --neon-yellow: #FFE600;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Fredoka', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(125deg, #1018FF 0%, #5B0EFF 45%, #B800FF 82%, #DF00FF 100%);
+      background-attachment: fixed;
+      color: #1A0B3B;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* 背景波点网格装饰 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 顶部霓虹糖果条纹 */
+    .top-candy-bar {
+      height: 8px;
+      background: repeating-linear-gradient(
+        90deg,
+        #00F5D4 0px, #00F5D4 24px,
+        #FFE600 24px, #FFE600 48px,
+        #FF2A85 48px, #FF2A85 72px,
+        #7B09FF 72px, #7B09FF 96px
+      );
+      border-bottom: 3px solid var(--border-ink);
+    }
+
+    /* 波普粗描边卡片 */
+    .pop-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 3.5px solid var(--border-ink);
+      border-radius: 24px;
+      box-shadow: 0 7px 0 var(--border-ink);
+    }
+
+    /* 波普按压按钮 */
+    .pop-btn {
+      border: 3px solid var(--border-ink);
+      box-shadow: 0 4px 0 var(--border-ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .pop-btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 var(--border-ink);
+    }
+    .pop-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--border-ink);
+    }
+    .pop-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* 自定义滚动条 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(26, 11, 59, 0.06);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(123, 9, 255, 0.45);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(123, 9, 255, 0.75);
+    }
+
+    /* ================= 3D 扭蛋机精绘样式 ================= */
+    .gacha-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .gacha-machine {
+      position: relative;
+      width: 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .gacha-machine:hover {
+      transform: scale(1.015);
+    }
+
+    /* 顶部小圆顶帽 */
+    .machine-crown {
+      width: 72px;
+      height: 22px;
+      background: linear-gradient(135deg, #00F5D4, #00BBF9);
+      border: 3.5px solid var(--border-ink);
+      border-bottom: none;
+      border-radius: 999px 999px 0 0;
+      position: relative;
+      z-index: 3;
+    }
+
+    /* 顶部波普遮阳帽檐 */
+    .machine-cap {
+      width: 210px;
+      height: 44px;
+      background: linear-gradient(90deg, #1018FF, #7B09FF, #DF00FF);
+      border: 3.5px solid var(--border-ink);
+      border-radius: 26px 26px 12px 12px;
+      box-shadow: 0 5px 0 var(--border-ink), inset 0 4px 8px rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 3;
+    }
+
+    .cap-badge {
+      background: #FFE600;
+      color: var(--border-ink);
+      border: 2.5px solid var(--border-ink);
+      border-radius: 999px;
+      padding: 2px 14px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 0 var(--border-ink);
+    }
+
+    /* 透明玻璃球罩 */
+    .machine-globe {
+      width: 236px;
+      height: 205px;
+      margin-top: -6px;
+      background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.92) 0%, rgba(235, 240, 255, 0.72) 55%, rgba(190, 175, 255, 0.62) 100%);
+      border: 4px solid var(--border-ink);
+      border-radius: 50% 50% 42% 42% / 55% 55% 38% 38%;
+      position: relative;
+      overflow: hidden;
+      z-index: 2;
+      box-shadow: inset -12px -12px 24px rgba(123, 9, 255, 0.22), inset 10px 10px 20px rgba(255, 255, 255, 0.9);
+    }
+
+    /* 玻璃高光弧线 */
+    .globe-shine {
+      position: absolute;
+      top: 18px;
+      left: 24px;
+      width: 52px;
+      height: 92px;
+      border-radius: 50%;
+      border-left: 7px solid rgba(255, 255, 255, 0.85);
+      transform: rotate(-22deg);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* 扭蛋球集合容器 */
+    .capsules-box {
+      position: absolute;
+      inset: 14px 14px 6px 14px;
+    }
+
+    /* 单颗双色扭蛋球 */
+    .capsule-ball {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 3px solid var(--border-ink);
+      overflow: hidden;
+      box-shadow: inset -4px -4px 0 rgba(0, 0, 0, 0.14), 0 3px 0 rgba(26, 11, 59, 0.25);
+      animation: floatBall 3.2s ease-in-out infinite;
+    }
+    .capsule-ball::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 50%;
+      background: #FFFFFF;
+      border-bottom: 2.5px solid var(--border-ink);
+    }
+    .capsule-ball::after {
+      content: "";
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      width: 10px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      transform: rotate(-25deg);
+    }
+
+    @keyframes floatBall {
+      0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+      50% { transform: translateY(-4px) rotate(calc(var(--rot, 0deg) + 6deg)); }
+    }
+
+    /* 抽奖洗牌剧烈翻滚动画 */
+    .gacha-machine.shaking .capsule-ball {
+      animation: jumbleBall 0.22s linear infinite !important;
+    }
+    @keyframes jumbleBall {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-8px, -14px) rotate(95deg); }
+      50% { transform: translate(9px, -6px) rotate(190deg); }
+      75% { transform: translate(-5px, -16px) rotate(280deg); }
+      100% { transform: translate(0, 0) rotate(360deg); }
+    }
+
+    /* 机身金属颈环 */
+    .machine-neck {
+      width: 214px;
+      height: 18px;
+      margin-top: -8px;
+      background: linear-gradient(90deg, #00F5D4, #FFE600, #00F5D4);
+      border: 3.5px solid var(--border-ink);
+      border-radius: 10px;
+      z-index: 3;
+      box-shadow: 0 3px 0 var(--border-ink);
+    }
+
+    /* 机身下半部主机体 */
+    .machine-body {
+      width: 228px;
+      height: 196px;
+      margin-top: -3px;
+      background: linear-gradient(160deg, #1018FF 0%, #6D08FF 52%, #DF00FF 100%);
+      border: 4px solid var(--border-ink);
+      border-radius: 20px 20px 30px 30px;
+      box-shadow: 0 8px 0 var(--border-ink), inset 0 5px 10px rgba(255, 255, 255, 0.28);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* 白色控制面板（无投币口，居中大旋钮） */
+    .control-panel {
+      width: 100%;
+      height: 92px;
+      background: #F8F7FF;
+      border: 3px solid var(--border-ink);
+      border-radius: 16px;
+      box-shadow: inset 0 3px 0 rgba(26, 11, 59, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* 装饰铆钉 */
+    .rivet {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #CBD5E1;
+      border: 2px solid var(--border-ink);
+    }
+    .rivet.tl { top: 6px; left: 6px; }
+    .rivet.tr { top: 6px; right: 6px; }
+    .rivet.bl { bottom: 6px; left: 6px; }
+    .rivet.br { bottom: 6px; right: 6px; }
+
+    /* 居中黄色霓虹旋钮 */
+    .knob-base {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #FFF566, #FFD000 70%, #F59E0B);
+      border: 3.5px solid var(--border-ink);
+      box-shadow: 0 4px 0 var(--border-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.75s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .knob-bar {
+      width: 56px;
+      height: 20px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1018FF, #DF00FF);
+      border: 3px solid var(--border-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.45);
+    }
+    .knob-core {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #00F5D4;
+      border: 2.5px solid var(--border-ink);
+    }
+
+    .gacha-machine.spinning .knob-base {
+      transform: rotate(360deg);
+    }
+
+    /* 底部出蛋口 */
+    .dispenser-chute {
+      width: 82px;
+      height: 64px;
+      background: #1A0B3B;
+      border: 3px solid var(--border-ink);
+      border-radius: 14px 14px 20px 20px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 6px;
+    }
+    .dispenser-flap {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.08));
+      border-bottom: 2px solid rgba(255, 255, 255, 0.35);
+      transform-origin: top center;
+      transition: transform 0.35s ease;
+      z-index: 3;
+    }
+    .dispenser-chute.open .dispenser-flap {
+      transform: rotateX(72deg);
+    }
+
+    /* 掉落的扭蛋 */
+    .dropped-capsule {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid var(--border-ink);
+      background: linear-gradient(180deg, #FFFFFF 50%, #00F5D4 50%);
+      position: relative;
+      transform: translateY(-60px) scale(0.6);
+      opacity: 0;
+      z-index: 2;
+    }
+    .dropped-capsule::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--border-ink);
+      transform: translateY(-50%);
+    }
+    .dropped-capsule.drop-anim {
+      animation: dropBounce 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes dropBounce {
+      0% { transform: translateY(-60px) scale(0.6) rotate(-45deg); opacity: 0; }
+      60% { transform: translateY(2px) scale(1.06) rotate(12deg); opacity: 1; }
+      80% { transform: translateY(-6px) scale(0.96) rotate(-6deg); opacity: 1; }
+      100% { transform: translateY(0px) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* 机身底座脚垫 */
+    .machine-feet {
+      width: 204px;
+      display: flex;
+      justify-content: space-between;
+      margin-top: -2px;
+      z-index: 1;
+    }
+    .machine-foot {
+      width: 44px;
+      height: 12px;
+      background: #FFE600;
+      border: 3px solid var(--border-ink);
+      border-top: none;
+      border-radius: 0 0 10px 10px;
+    }
+
+    /* 扭蛋开启裂开动画 */
+    @keyframes capsulePopTop {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(-26px) rotate(-18deg); }
+    }
+    @keyframes capsulePopBottom {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(22px) rotate(14deg); }
+    }
+    .pop-open-top {
+      animation: capsulePopTop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .pop-open-bottom {
+      animation: capsulePopBottom 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 响应式小屏幕高度缩放扭蛋机以保证一屏全览 */
+    @media (min-width: 1024px) and (max-height: 820px) {
+      .gacha-machine-scale {
+        transform: scale(0.86);
+        transform-origin: center center;
+        margin-top: -24px;
+        margin-bottom: -24px;
+      }
+    }
+    @media (min-width: 1024px) and (max-height: 700px) {
+      .gacha-machine-scale {
+        transform: scale(0.75);
+        transform-origin: center center;
+        margin-top: -45px;
+        margin-bottom: -45px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col relative">
+  <!-- 顶部糖果霓虹装饰条 -->
+  <div class="top-candy-bar shrink-0 z-20"></div>
+
+  <!-- 主容器 -->
+  <div class="flex-1 flex flex-col max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-2.5 sm:py-3.5 gap-3 lg:overflow-hidden relative z-10">
+
+    <!-- 顶部品牌标题栏 -->
+    <header class="pop-card px-4 py-2.5 sm:px-6 sm:py-3 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2.5 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-[#1018FF] via-[#7B09FF] to-[#DF00FF] border-[3px] border-[#1A0B3B] shadow-[0_3px_0_#1A0B3B] flex items-center justify-center text-2xl shrink-0">
+          🔮
+        </div>
+        <div class="min-w-0">
+          <div class="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#1018FF] to-[#DF00FF] text-white border-2 border-[#1A0B3B] rounded-full px-2.5 py-0.5 text-[10px] sm:text-xs font-bold tracking-wide mb-0.5">
+            <span>★ ECBC United & KX Theme Campaign Month Gacha Lucky House ★</span>
+          </div>
+          <h1 class="text-lg sm:text-xl xl:text-2xl font-black tracking-tight bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] bg-clip-text text-transparent truncate">
+            ECBC United & KX 主题活动月扭蛋幸运屋
+          </h1>
+        </div>
+      </div>
+
+      <!-- 右侧状态胶囊与管理按钮 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 self-end lg:self-center shrink-0">
+        <!-- 云端实时同步状态徽章 -->
+        <button onclick="openAdminModal()" id="cloudStatusBadge" class="pop-btn flex items-center gap-1.5 bg-amber-50 text-[#1A0B3B] px-3 py-1.5 rounded-xl text-xs font-extrabold">
+          <span id="cloudStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-[#1A0B3B]"></span>
+          <span id="cloudStatusText">💾 本地模式</span>
+        </button>
+
+        <!-- 剩余扭蛋总数 -->
+        <div class="flex items-center gap-2 bg-[#F3E8FF] border-[3px] border-[#1A0B3B] px-3 py-1.5 rounded-xl shadow-[0_3px_0_#1A0B3B]">
+          <span class="text-base">🎱</span>
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-indigo-950/75 font-bold text-xs">剩余扭蛋</span>
+            <span id="headerRemainingCount" class="text-sm sm:text-base font-black text-[#7B09FF]">0 / 0</span>
+          </div>
+        </div>
+
+        <!-- 奖品库与云端管理入口 -->
+        <button onclick="openAdminModal()" class="pop-btn bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] text-white px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center gap-1.5">
+          <span>⚙️</span>
+          <span>奖品库与云端管理</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 三栏主体工作台：左奖池 | 中扭蛋机 | 右中奖记录 -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:min-h-0">
+
+      <!-- ================= 左栏：活动月专属奖池看板 ================= -->
+      <section class="lg:col-span-4 pop-card p-3.5 sm:p-4 flex flex-col lg:min-h-0">
+        <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#1A0B3B]/15 shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1018FF] to-[#DF00FF] border-2 border-[#1A0B3B] flex items-center justify-center text-base text-white shadow-[0_2px_0_#1A0B3B]">🎁</span>
+            <div>
+              <h2 class="text-base font-black text-[#1A0B3B] leading-tight">活动月专属奖池看板</h2>
+              <p class="text-[11px] font-bold text-slate-500">实时显示：已中奖项 / 总奖品份数</p>
+            </div>
+          </div>
+          <span id="drawModeTag" class="bg-[#F3E8FF] text-[#7B09FF] border-2 border-[#1A0B3B] rounded-full px-2.5 py-0.5 text-[11px] font-black shrink-0">
+            🎯 剩余库存等比
+          </span>
+        </div>
+
+        <!-- 奖池列表容器 -->
+        <div id="prizePoolList" class="flex-1 overflow-y-auto custom-scroll pr-1 pt-3 space-y-2.5">
+          <!-- 动态渲染奖品卡片 -->
+        </div>
+      </section>
+
+      <!-- ================= 中栏：3D 扭蛋机主舞台 ================= -->
+      <section class="lg:col-span-4 pop-card p-3.5 sm:p-4 flex flex-col items-center justify-between relative overflow-hidden lg:min-h-0">
+        <div class="text-center shrink-0">
+          <span class="inline-block bg-[#FFE600] text-[#1A0B3B] border-2 border-[#1A0B3B] rounded-full px-3 py-0.5 text-xs font-black shadow-[0_2px_0_#1A0B3B]">
+            ✨ 点击扭蛋机或下方按钮开启好运 ✨
+          </span>
+        </div>
+
+        <!-- 3D 扭蛋机主体 -->
+        <div class="gacha-stage flex-1 flex items-center justify-center my-1">
+          <div class="gacha-machine-scale">
+            <div id="gachaMachine" class="gacha-machine" onclick="handleMachineClick()" title="点击扭蛋机开始抽奖">
+              <div class="machine-crown"></div>
+              <div class="machine-cap">
+                <span class="cap-badge">★ ECBC & KX ★</span>
+              </div>
+
+              <!-- 玻璃球罩与14颗扭蛋球 -->
+              <div class="machine-globe">
+                <div class="globe-shine"></div>
+                <div id="capsulesContainer" class="capsules-box"></div>
+              </div>
+
+              <div class="machine-neck"></div>
+
+              <!-- 机身控制面板与居中旋钮 -->
+              <div class="machine-body">
+                <div class="control-panel">
+                  <span class="rivet tl"></span>
+                  <span class="rivet tr"></span>
+                  <span class="rivet bl"></span>
+                  <span class="rivet br"></span>
+
+                  <!-- 居中大旋钮 -->
+                  <div class="knob-base">
+                    <div class="knob-bar">
+                      <div class="knob-core"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 底部出蛋口 -->
+                <div id="dispenserChute" class="dispenser-chute">
+                  <div class="dispenser-flap"></div>
+                  <div id="droppedCapsule" class="dropped-capsule"></div>
+                </div>
+              </div>
+
+              <div class="machine-feet">
+                <div class="machine-foot"></div>
+                <div class="machine-foot"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部立即扭一扭主按钮 -->
+        <div class="w-full max-w-xs shrink-0">
+          <button id="spinTriggerBtn" onclick="handleMachineClick()" class="pop-btn w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-[#FFE600] via-[#FFD000] to-[#00F5D4] text-[#1A0B3B] font-black text-base sm:text-lg flex items-center justify-center gap-2">
+            <span class="text-xl">🎰</span>
+            <span>立即扭一扭 (输入工号)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= 右栏：中奖记录与发奖核销榜单 ================= -->
+      <section class="lg:col-span-4 pop-card p-3.5 sm:p-4 flex flex-col lg:min-h-0">
+        <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#1A0B3B]/15 shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-[#FFE600] border-2 border-[#1A0B3B] flex items-center justify-center text-base shadow-[0_2px_0_#1A0B3B]">🏆</span>
+            <div>
+              <h2 class="text-base font-black text-[#1A0B3B] leading-tight">实时中奖与发奖榜单</h2>
+              <p class="text-[11px] font-bold text-slate-500">共 <span id="totalWinnersCount" class="text-[#7B09FF] font-black">0</span> 条记录 · 点击状态可核销</p>
+            </div>
+          </div>
+          <button onclick="exportRecordsCSV()" class="pop-btn bg-[#00F5D4] text-[#1A0B3B] px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1 shrink-0">
+            <span>📥</span>
+            <span>导出 Excel</span>
+          </button>
+        </div>
+
+        <!-- 搜索与核销状态过滤栏 -->
+        <div class="pt-2.5 pb-2 flex flex-col sm:flex-row gap-2 shrink-0">
+          <div class="relative flex-1">
+            <input
+              type="text"
+              id="recordSearchInput"
+              oninput="renderRecords()"
+              placeholder="🔍 搜索工号或奖品..."
+              class="w-full pl-3 pr-7 py-1.5 text-xs font-bold bg-slate-50 border-2 border-[#1A0B3B] rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#7B09FF]"
+            />
+            <button onclick="document.getElementById('recordSearchInput').value='';renderRecords();" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-black">✕</button>
+          </div>
+
+          <div class="flex rounded-xl border-2 border-[#1A0B3B] overflow-hidden shrink-0 text-[11px] font-black">
+            <button onclick="setStatusFilter('all')" id="filter-all" class="px-2.5 py-1 bg-[#1A0B3B] text-white">全部</button>
+            <button onclick="setStatusFilter('pending')" id="filter-pending" class="px-2.5 py-1 bg-white text-[#1A0B3B] border-l-2 border-[#1A0B3B]">待发放</button>
+            <button onclick="setStatusFilter('claimed')" id="filter-claimed" class="px-2.5 py-1 bg-white text-[#1A0B3B] border-l-2 border-[#1A0B3B]">已发放</button>
+          </div>
+        </div>
+
+        <!-- 中奖记录列表 -->
+        <div id="winnerRecordsList" class="flex-1 overflow-y-auto custom-scroll pr-1 space-y-2">
+          <!-- 动态渲染中奖条目 -->
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= 弹窗 1：输入工号弹窗 ================= -->
+  <div id="empIdModal" class="fixed inset-0 bg-[#1A0B3B]/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="pop-card w-full max-w-md p-6 relative animate-[fadeIn_0.15s_ease-out]">
+      <button onclick="closeEmpIdModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 border-2 border-[#1A0B3B] font-black text-sm hover:bg-rose-100">✕</button>
+
+      <div class="text-center mb-4">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[#1018FF] to-[#DF00FF] border-[3px] border-[#1A0B3B] shadow-[0_4px_0_#1A0B3B] flex items-center justify-center text-3xl mb-2">
+          🎫
+        </div>
+        <h3 class="text-xl font-black text-[#1A0B3B]">请输入参与工号</h3>
+        <p class="text-xs font-bold text-slate-500 mt-1">仅支持纯数字工号（例如：10086）</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <input
+            type="text"
+            id="empIdInput"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="在此输入数字工号..."
+            oninput="this.value = this.value.replace(/\D/g, ''); document.getElementById('empIdError').classList.add('hidden');"
+            onkeydown="if(event.key === 'Enter') confirmEmpIdAndSpin();"
+            class="w-full text-center text-2xl font-black tracking-widest py-3 px-4 rounded-2xl border-[3px] border-[#1A0B3B] bg-[#F8F7FF] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#7B09FF]/30"
+          />
+          <p id="empIdError" class="hidden text-center text-xs font-black text-rose-600 mt-1.5 bg-rose-50 border border-rose-300 rounded-lg py-1 px-2"></p>
+        </div>
+
+        <div class="flex gap-2.5 pt-1">
+          <button onclick="closeEmpIdModal()" class="pop-btn flex-1 py-2.5 rounded-xl bg-slate-100 text-[#1A0B3B] font-black text-sm">
+            取消
+          </button>
+          <button onclick="confirmEmpIdAndSpin()" class="pop-btn flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] text-white font-black text-base">
+            🎰 确认并启动扭蛋
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 弹窗 2：扭蛋开启中奖揭晓弹窗 ================= -->
+  <div id="resultModal" class="fixed inset-0 bg-[#1A0B3B]/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="pop-card w-full max-w-md p-6 text-center relative overflow-hidden">
+      <div class="inline-block bg-[#FFE600] text-[#1A0B3B] border-2 border-[#1A0B3B] rounded-full px-3.5 py-0.5 text-xs font-black mb-3 shadow-[0_2px_0_#1A0B3B]">
+        🎉 咔嚓！扭蛋开启成功 🎉
+      </div>
+
+      <!-- 裂开的扭蛋动效展示区 -->
+      <div class="relative h-36 flex flex-col items-center justify-center my-1">
+        <!-- 上半壳 -->
+        <div class="w-24 h-12 rounded-t-full bg-white border-[3.5px] border-[#1A0B3B] pop-open-top z-10 shadow-md"></div>
+        <!-- 中间奖品图标 -->
+        <div id="resultPrizeIcon" class="text-5xl my-1 z-20 drop-shadow">🎁</div>
+        <!-- 下半壳 -->
+        <div class="w-24 h-12 rounded-b-full bg-gradient-to-r from-[#00F5D4] to-[#7B09FF] border-[3.5px] border-[#1A0B3B] pop-open-bottom z-10 shadow-md"></div>
+      </div>
+
+      <div class="bg-[#F8F7FF] border-[3px] border-[#1A0B3B] rounded-2xl p-4 mt-2 mb-4">
+        <div class="text-xs font-bold text-slate-500 mb-1">
+          恭喜工号 <span id="resultEmpId" class="text-[#1018FF] font-black text-sm px-1.5 py-0.5 bg-indigo-100 rounded-md">0000</span> 获得
+        </div>
+        <div class="inline-block bg-gradient-to-r from-[#1018FF] to-[#DF00FF] text-white text-xs font-black px-2.5 py-0.5 rounded-full border border-[#1A0B3B] mb-1.5" id="resultPrizeLevel">
+          一等奖
+        </div>
+        <h3 id="resultPrizeName" class="text-xl sm:text-2xl font-black text-[#1A0B3B] break-words">
+          神秘大奖
+        </h3>
+        <p class="text-[11px] font-bold text-emerald-700 mt-2">
+          ✅ 记录已实时同步至发奖台，请凭工号前往领奖处核销
+        </p>
+      </div>
+
+      <button onclick="closeResultModal()" class="pop-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FFE600] to-[#00F5D4] text-[#1A0B3B] font-black text-base">
+        太棒了，收下好运！
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= 弹窗 3：管理员后台（密码登录 + 管理面板） ================= -->
+  <div id="adminModal" class="fixed inset-0 bg-[#1A0B3B]/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5 z-50">
+    <div class="pop-card w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- 后台顶栏 -->
+      <div class="px-5 py-3.5 bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] text-white border-b-[3.5px] border-[#1A0B3B] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🛠️</span>
+          <h3 class="text-base sm:text-lg font-black">ECBC United & KX 后台管理与云端配置中心</h3>
+        </div>
+        <button onclick="closeAdminModal()" class="w-8 h-8 rounded-full bg-white text-[#1A0B3B] border-2 border-[#1A0B3B] font-black text-sm hover:bg-amber-200">✕</button>
+      </div>
+
+      <!-- 登录验证视图 -->
+      <div id="adminLoginView" class="p-8 flex flex-col items-center justify-center text-center">
+        <div class="w-16 h-16 rounded-2xl bg-[#FFE600] border-[3px] border-[#1A0B3B] shadow-[0_4px_0_#1A0B3B] flex items-center justify-center text-3xl mb-3">
+          🔐
+        </div>
+        <h4 class="text-xl font-black text-[#1A0B3B]">管理员身份验证</h4>
+        <p class="text-xs font-bold text-slate-500 mt-1 mb-4">请输入管理员密码（初始默认密码：8888）</p>
+        <input
+          type="password"
+          id="adminPwdInput"
+          placeholder="输入管理员密码..."
+          onkeydown="if(event.key === 'Enter') verifyAdminPassword();"
+          class="w-full max-w-xs text-center text-lg font-black py-2.5 px-4 rounded-xl border-[3px] border-[#1A0B3B] bg-slate-50 focus:bg-white focus:outline-none"
+        />
+        <p id="adminLoginError" class="hidden text-xs font-black text-rose-600 mt-2">密码错误，请重试</p>
+        <button onclick="verifyAdminPassword()" class="pop-btn mt-4 px-8 py-2.5 rounded-xl bg-gradient-to-r from-[#1018FF] to-[#DF00FF] text-white font-black text-sm">
+          解锁管理后台
+        </button>
+      </div>
+
+      <!-- 管理内容主视图 -->
+      <div id="adminDashboardView" class="hidden flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-5">
+
+        <!-- 区块 1：Supabase 云端实时同步配置 -->
+        <div class="bg-[#F3E8FF] border-[3px] border-[#1A0B3B] rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">☁️</span>
+              <div>
+                <h4 class="text-sm sm:text-base font-black text-[#1A0B3B]">Supabase 云端实时同步配置（抽奖组 & 发放组多端协同）</h4>
+                <p class="text-[11px] font-bold text-slate-600">填写 Project URL（不含 /rest/v1/）与 Publishable Key 后点击连接即可跨设备实时同步</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="copyShareLink()" class="pop-btn bg-[#FFE600] text-[#1A0B3B] px-3 py-1.5 rounded-xl text-xs font-black">
+                📋 复制免配置分享链接 (发给发放组)
+              </button>
+              <button onclick="disconnectSupabase()" class="pop-btn bg-white text-slate-700 px-3 py-1.5 rounded-xl text-xs font-black">
+                断开云端
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+            <div class="md:col-span-5">
+              <label class="block text-[11px] font-black text-[#1A0B3B] mb-1">Supabase Project URL</label>
+              <input type="text" id="sbUrlInput" placeholder="https://xxxx.supabase.co" class="w-full px-3 py-2 text-xs font-bold bg-white border-2 border-[#1A0B3B] rounded-xl" />
+            </div>
+            <div class="md:col-span-5">
+              <label class="block text-[11px] font-black text-[#1A0B3B] mb-1">Anon / Publishable Key</label>
+              <input type="text" id="sbKeyInput" placeholder="sb_publishable_... 或 eyJ..." class="w-full px-3 py-2 text-xs font-bold bg-white border-2 border-[#1A0B3B] rounded-xl" />
+            </div>
+            <div class="md:col-span-2 flex items-end">
+              <button onclick="connectSupabaseFromAdmin()" class="pop-btn w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#1018FF] to-[#DF00FF] text-white text-xs font-black">
+                🔗 连接云端
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 区块 2：抽奖规则与基础设置 -->
+        <div class="bg-white border-[3px] border-[#1A0B3B] rounded-2xl p-4">
+          <h4 class="text-sm sm:text-base font-black text-[#1A0B3B] mb-3">⚙️ 抽奖概率模式与防刷规则</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="bg-slate-50 p-3 rounded-xl border-2 border-[#1A0B3B]">
+              <label class="block font-black text-[#1A0B3B] mb-1">中奖概率计算模式</label>
+              <select id="settingDrawMode" onchange="renderAdminPrizeTable()" class="w-full p-1.5 rounded-lg border-2 border-[#1A0B3B] font-bold bg-white">
+                <option value="stock">模式 A：真实扭蛋池（按剩余库存等比）</option>
+                <option value="fixed">模式 B：固定百分比概率（%）</option>
+              </select>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xl border-2 border-[#1A0B3B]">
+              <label class="block font-black text-[#1A0B3B] mb-1">单工号允许抽奖次数</label>
+              <input type="number" id="settingMaxDraws" min="1" max="999" value="1" class="w-full p-1.5 rounded-lg border-2 border-[#1A0B3B] font-bold bg-white" />
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xl border-2 border-[#1A0B3B]">
+              <label class="block font-black text-[#1A0B3B] mb-1">修改后台管理密码</label>
+              <input type="text" id="settingAdminPwd" placeholder="留空则保持原密码" class="w-full p-1.5 rounded-lg border-2 border-[#1A0B3B] font-bold bg-white" />
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xl border-2 border-[#1A0B3B] flex items-end">
+              <button onclick="saveBasicSettings()" class="pop-btn w-full py-2 rounded-xl bg-[#00F5D4] text-[#1A0B3B] font-black">
+                保存规则设置
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 区块 3：奖品库管理 -->
+        <div class="bg-white border-[3px] border-[#1A0B3B] rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h4 class="text-sm sm:text-base font-black text-[#1A0B3B]">🎁 奖品库配置（修改后请点击右侧“保存并同步奖品库”）</h4>
+              <p class="text-[11px] font-bold text-slate-500">支持自定义奖品名称、等级、Emoji 图标、总份数与已中份数</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="addAdminPrizeRow()" class="pop-btn bg-[#FFE600] text-[#1A0B3B] px-3 py-1.5 rounded-xl text-xs font-black">
+                ➕ 新增奖项
+              </button>
+              <button onclick="saveAdminPrizes()" class="pop-btn bg-gradient-to-r from-[#1018FF] to-[#DF00FF] text-white px-4 py-1.5 rounded-xl text-xs font-black">
+                💾 保存并同步奖品库
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 border-y-2 border-[#1A0B3B] text-[#1A0B3B] font-black">
+                  <th class="p-2">图标</th>
+                  <th class="p-2">奖品等级</th>
+                  <th class="p-2">奖品名称</th>
+                  <th class="p-2 w-24">总份数</th>
+                  <th class="p-2 w-24">已中份数</th>
+                  <th class="p-2 w-28" id="probColHeader">实时中奖率</th>
+                  <th class="p-2 w-16 text-center">操作</th>
+                </tr>
+              </thead>
+              <tbody id="adminPrizeTbody" class="divide-y divide-slate-200 font-bold">
+                <!-- 动态渲染 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 区块 4：中奖记录管理与清除中心 -->
+        <div class="bg-white border-[3px] border-[#1A0B3B] rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h4 class="text-sm sm:text-base font-black text-[#1A0B3B]">🧹 中奖记录管理与清除中心</h4>
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-900 mt-1 cursor-pointer">
+                <input type="checkbox" id="restoreStockOnClear" checked class="w-4 h-4 accent-[#7B09FF]" />
+                <span>清除或删除记录时，同步归还对应奖品库存（扣减已中份数）</span>
+              </label>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportRecordsCSV()" class="pop-btn bg-[#00F5D4] text-[#1A0B3B] px-3 py-1.5 rounded-xl text-xs font-black">
+                📥 导出全部记录 (CSV)
+              </button>
+              <button id="clearAllRecordsBtn" onclick="handleClearAllRecords()" class="pop-btn bg-rose-600 text-white px-3.5 py-1.5 rounded-xl text-xs font-black">
+                🗑️ 清除全部中奖记录
+              </button>
+            </div>
+          </div>
+
+          <div class="mb-2.5">
+            <input type="text" id="adminRecordSearch" oninput="renderAdminRecordsTable()" placeholder="🔍 按工号或奖品筛选记录..." class="w-full sm:w-72 px-3 py-1.5 text-xs font-bold border-2 border-[#1A0B3B] rounded-xl" />
+          </div>
+
+          <div class="max-h-60 overflow-y-auto custom-scroll border-2 border-[#1A0B3B] rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 border-b-2 border-[#1A0B3B] sticky top-0 font-black">
+                <tr>
+                  <th class="p-2">工号</th>
+                  <th class="p-2">所中奖品</th>
+                  <th class="p-2">中奖时间</th>
+                  <th class="p-2">发放状态</th>
+                  <th class="p-2 text-center">单条操作</th>
+                </tr>
+              </thead>
+              <tbody id="adminRecordsTbody" class="divide-y divide-slate-200 font-bold">
+                <!-- 动态渲染 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 全局非阻塞 Toast 提示 -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <script>
+    // ================= 初始默认数据与全局状态 =================
+    const DEFAULT_PRIZES = [
+      { id: 'p1', name: 'Switch OLED 潮玩限定套装', level: '特等奖', icon: '🎮', total: 1, won: 0, probability: 3.3, sort_order: 1 },
+      { id: 'p2', name: 'Sony 降噪头戴式无线耳机', level: '一等奖', icon: '🎧', total: 2, won: 0, probability: 6.7, sort_order: 2 },
+      { id: 'p3', name: 'LABUBU 隐藏款潮玩手办', level: '二等奖', icon: '🧸', total: 5, won: 0, probability: 16.7, sort_order: 3 },
+      { id: 'p4', name: '定制霓虹无线机械键盘', level: '三等奖', icon: '⌨️', total: 8, won: 0, probability: 26.7, sort_order: 4 },
+      { id: 'p5', name: '星巴克百元欢享星礼卡', level: '幸运奖', icon: '☕', total: 14, won: 0, probability: 46.6, sort_order: 5 }
+    ];
+
+    const STORAGE_KEYS = {
+      PRIZES: 'ecbc_kx_gacha_prizes_v1',
+      RECORDS: 'ecbc_kx_gacha_records_v1',
+      SETTINGS: 'ecbc_kx_gacha_settings_v1',
+      SB_CONFIG: 'ecbc_kx_gacha_sb_config_v1'
+    };
+
+    let state = {
+      prizes: [],
+      records: [],
+      settings: {
+        drawMode: 'stock', // 'stock' 或 'fixed'
+        maxDrawsPerEmp: 1,
+        adminPassword: '8888'
+      },
+      sbConfig: {
+        url: '',
+        key: ''
+      },
+      isCloudConnected: false,
+      supabaseClient: null,
+      realtimeChannel: null,
+      statusFilter: 'all',
+      isSpinning: false,
+      adminUnlocked: false,
+      clearConfirmTimer: null,
+      clearConfirmPending: false,
+      deleteRowConfirmId: null
+    };
+
+    // ================= 初始化入口 =================
+    window.addEventListener('DOMContentLoaded', async () => {
+      renderGlobeCapsules();
+      loadLocalState();
+      checkUrlParamsForSupabase();
+      renderAll();
+
+      if (state.sbConfig.url && state.sbConfig.key) {
+        await initSupabase(state.sbConfig.url, state.sbConfig.key, true);
+      }
+    });
+
+    // 绘制玻璃球罩内的14颗双色扭蛋球
+    function renderGlobeCapsules() {
+      const container = document.getElementById('capsulesContainer');
+      const colors = ['#FF2A85', '#00F5D4', '#FFE600', '#7B09FF', '#1018FF', '#FF7B00', '#00BBF9'];
+      const positions = [
+        { left: '12%', bottom: '4px', rot: -18 },
+        { left: '34%', bottom: '2px', rot: 12 },
+        { left: '56%', bottom: '4px', rot: -8 },
+        { left: '75%', bottom: '8px', rot: 22 },
+        { left: '6%', bottom: '36px', rot: 15 },
+        { left: '26%', bottom: '34px', rot: -24 },
+        { left: '47%', bottom: '36px', rot: 10 },
+        { left: '68%', bottom: '35px', rot: -15 },
+        { left: '16%', bottom: '66px', rot: -12 },
+        { left: '38%', bottom: '68px', rot: 20 },
+        { left: '59%', bottom: '65px', rot: -20 },
+        { left: '25%', bottom: '96px', rot: 14 },
+        { left: '48%', bottom: '98px', rot: -16 },
+        { left: '37%', bottom: '124px', rot: 8 }
+      ];
+
+      container.innerHTML = positions.map((pos, idx) => {
+        const bg = colors[idx % colors.length];
+        const delay = (idx * 0.21).toFixed(2);
+        return `<div class="capsule-ball" style="left:${pos.left};bottom:${pos.bottom};background:${bg};--rot:${pos.rot}deg;animation-delay:${delay}s;"></div>`;
+      }).join('');
+    }
+
+    // 加载本地缓存
+    function loadLocalState() {
+      try {
+        const savedPrizes = localStorage.getItem(STORAGE_KEYS.PRIZES);
+        const savedRecords = localStorage.getItem(STORAGE_KEYS.RECORDS);
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        const savedSb = localStorage.getItem(STORAGE_KEYS.SB_CONFIG);
+
+        state.prizes = savedPrizes ? JSON.parse(savedPrizes) : JSON.parse(JSON.stringify(DEFAULT_PRIZES));
+        state.records = savedRecords ? JSON.parse(savedRecords) : [];
+        if (savedSettings) state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+        if (savedSb) state.sbConfig = { ...state.sbConfig, ...JSON.parse(savedSb) };
+      } catch (e) {
+        state.prizes = JSON.parse(JSON.stringify(DEFAULT_PRIZES));
+        state.records = [];
+      }
+    }
+
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEYS.PRIZES, JSON.stringify(state.prizes));
+      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(state.records));
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      localStorage.setItem(STORAGE_KEYS.SB_CONFIG, JSON.stringify(state.sbConfig));
+    }
+
+    // 解析免配置分享链接中的 URL 参数 (?url=...&key=...)
+    function checkUrlParamsForSupabase() {
+      const params = new URLSearchParams(window.location.search);
+      const urlParam = params.get('url');
+      const keyParam = params.get('key');
+      if (urlParam && keyParam) {
+        state.sbConfig.url = urlParam.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
+        state.sbConfig.key = keyParam.trim();
+        saveLocalState();
+        // 清理地址栏敏感参数展示，保持整洁
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+
+    // ================= Supabase 云端连接与实时同步 =================
+    async function initSupabase(rawUrl, rawKey, silent = false) {
+      const cleanUrl = rawUrl.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
+      const cleanKey = rawKey.trim();
+
+      if (!cleanUrl || !cleanKey) {
+        if (!silent) showToast('请完整填写 Project URL 和 Publishable Key', 'error');
+        return false;
+      }
+
+      try {
+        updateCloudBadge('connecting');
+        const client = window.supabase.createClient(cleanUrl, cleanKey);
+
+        // 测试读取奖品表
+        const { data: remotePrizes, error: prizeErr } = await client
+          .from('prizes')
+          .select('*')
+          .order('sort_order', { ascending: true });
+
+        if (prizeErr) throw prizeErr;
+
+        // 读取中奖记录表
+        const { data: remoteRecords, error: recErr } = await client
+          .from('records')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (recErr) throw recErr;
+
+        state.supabaseClient = client;
+        state.sbConfig = { url: cleanUrl, key: cleanKey };
+        state.isCloudConnected = true;
+
+        // 如果云端奖品表为空，自动将当前本地奖品初始化推送到云端
+        if (!remotePrizes || remotePrizes.length === 0) {
+          const seedRows = state.prizes.map((p, idx) => ({
+            id: p.id,
+            name: p.name,
+            level: p.level,
+            icon: p.icon || '🎁',
+            total: Number(p.total),
+            won: Number(p.won),
+            probability: Number(p.probability || 0),
+            sort_order: idx + 1
+          }));
+          await client.from('prizes').upsert(seedRows);
+        } else {
+          state.prizes = remotePrizes;
+        }
+
+        state.records = (remoteRecords || []).map(normalizeRemoteRecord);
+        saveLocalState();
+        subscribeSupabaseRealtime();
+        updateCloudBadge('connected');
+        renderAll();
+
+        if (!silent) showToast('✅ Supabase 云端实时同步已连接！', 'success');
+        return true;
+      } catch (err) {
+        console.error('Supabase 连接失败:', err);
+        state.isCloudConnected = false;
+        state.supabaseClient = null;
+        updateCloudBadge('error');
+        if (!silent) showToast('连接失败：请确认已运行建表 SQL 且密钥正确', 'error');
+        return false;
+      }
+    }
+
+    function normalizeRemoteRecord(r) {
+      return {
+        id: r.id,
+        empId: r.emp_id,
+        prizeId: r.prize_id,
+        prizeName: r.prize_name,
+        prizeLevel: r.prize_level,
+        prizeIcon: r.prize_icon || '🎁',
+        status: r.status || 'pending',
+        time: formatDateTime(r.created_at)
+      };
+    }
+
+    function subscribeSupabaseRealtime() {
+      if (!state.supabaseClient) return;
+      if (state.realtimeChannel) {
+        state.supabaseClient.removeChannel(state.realtimeChannel);
+      }
+
+      state.realtimeChannel = state.supabaseClient
+        .channel('ecbc-kx-gacha-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'prizes' }, async () => {
+          await refreshFromCloud();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, async () => {
+          await refreshFromCloud();
+        })
+        .subscribe();
+    }
+
+    async function refreshFromCloud() {
+      if (!state.isCloudConnected || !state.supabaseClient) return;
+      try {
+        const [{ data: pData }, { data: rData }] = await Promise.all([
+          state.supabaseClient.from('prizes').select('*').order('sort_order', { ascending: true }),
+          state.supabaseClient.from('records').select('*').order('created_at', { ascending: false })
+        ]);
+        if (pData) state.prizes = pData;
+        if (rData) state.records = rData.map(normalizeRemoteRecord);
+        saveLocalState();
+        renderAll();
+      } catch (e) {
+        console.error('同步刷新异常:', e);
+      }
+    }
+
+    function updateCloudBadge(status) {
+      const dot = document.getElementById('cloudStatusDot');
+      const text = document.getElementById('cloudStatusText');
+      const badge = document.getElementById('cloudStatusBadge');
+
+      if (status === 'connected') {
+        badge.className = 'pop-btn flex items-center gap-1.5 bg-emerald-50 text-emerald-950 px-3 py-1.5 rounded-xl text-xs font-extrabold';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 border border-[#1A0B3B] animate-pulse';
+        text.textContent = '☁️ 云端已同步';
+      } else if (status === 'connecting') {
+        badge.className = 'pop-btn flex items-center gap-1.5 bg-sky-50 text-sky-950 px-3 py-1.5 rounded-xl text-xs font-extrabold';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 border border-[#1A0B3B] animate-ping';
+        text.textContent = '⏳ 连接云端中...';
+      } else {
+        badge.className = 'pop-btn flex items-center gap-1.5 bg-amber-50 text-[#1A0B3B] px-3 py-1.5 rounded-xl text-xs font-extrabold';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 border border-[#1A0B3B]';
+        text.textContent = '💾 本地离线模式';
+      }
+    }
+
+    // ================= 界面渲染函数 =================
+    function renderAll() {
+      renderPrizePool();
+      renderRecords();
+      if (state.adminUnlocked) {
+        renderAdminPrizeTable();
+        renderAdminRecordsTable();
+      }
+    }
+
+    // 计算每个奖项的实时概率
+    function calculatePrizeProbabilities() {
+      const totalRemaining = state.prizes.reduce((sum, p) => sum + Math.max(0, p.total - p.won), 0);
+      return state.prizes.map(p => {
+        const remaining = Math.max(0, p.total - p.won);
+        let prob = 0;
+        if (remaining > 0) {
+          if (state.settings.drawMode === 'stock') {
+            prob = totalRemaining > 0 ? (remaining / totalRemaining) * 100 : 0;
+          } else {
+            prob = Number(p.probability || 0);
+          }
+        }
+        return { ...p, remaining, calculatedProb: prob };
+      });
+    }
+
+    function renderPrizePool() {
+      const listEl = document.getElementById('prizePoolList');
+      const enriched = calculatePrizeProbabilities();
+
+      const totalAll = enriched.reduce((s, p) => s + Number(p.total), 0);
+      const totalRem = enriched.reduce((s, p) => s + p.remaining, 0);
+      document.getElementById('headerRemainingCount').textContent = `${totalRem} / ${totalAll}`;
+
+      const modeTag = document.getElementById('drawModeTag');
+      modeTag.textContent = state.settings.drawMode === 'stock' ? '🎯 剩余库存等比' : '📊 固定概率模式';
+
+      if (enriched.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-10 text-slate-400 font-bold text-sm">暂无奖品，请点击右上角「奖品库与云端管理」添加</div>`;
+        return;
+      }
+
+      listEl.innerHTML = enriched.map(p => {
+        const isSoldOut = p.remaining <= 0;
+        const wonPercent = p.total > 0 ? Math.min(100, Math.round((p.won / p.total) * 100)) : 100;
+
+        return `
+          <div class="relative rounded-2xl border-[2.5px] border-[#1A0B3B] p-3 transition-all ${isSoldOut ? 'bg-slate-100 opacity-75' : 'bg-white shadow-[0_3px_0_#1A0B3B]'}">
+            ${isSoldOut ? `<div class="absolute top-2 right-2 bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md border border-[#1A0B3B] rotate-6">已抽完</div>` : ''}
+            <div class="flex items-start gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F3E8FF] to-[#E0E7FF] border-2 border-[#1A0B3B] flex items-center justify-center text-xl shrink-0">
+                ${escapeHtml(p.icon || '🎁')}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                  <span class="bg-gradient-to-r from-[#1018FF] to-[#DF00FF] text-white text-[10px] font-black px-2 py-0.5 rounded-md border border-[#1A0B3B]">
+                    ${escapeHtml(p.level)}
+                  </span>
+                  <span class="text-xs sm:text-sm font-black text-[#1A0B3B] break-words leading-snug">
+                    ${escapeHtml(p.name)}
+                  </span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span class="bg-slate-100 border border-[#1A0B3B] rounded-full px-2 py-0.5 text-[11px] font-black text-[#1A0B3B]">
+                    已中 ${p.won} / ${p.total} 份
+                  </span>
+                  <span class="bg-[#FFE600] border border-[#1A0B3B] rounded-full px-2 py-0.5 text-[11px] font-black text-[#1A0B3B]">
+                    🎲 概率 ${p.calculatedProb.toFixed(1)}%
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 进度条 -->
+            <div class="mt-2.5">
+              <div class="w-full h-2.5 bg-slate-200 rounded-full border border-[#1A0B3B] overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] transition-all duration-300" style="width:${wonPercent}%"></div>
+              </div>
+              <div class="flex justify-between text-[10px] font-extrabold mt-1">
+                <span class="${isSoldOut ? 'text-rose-600' : 'text-[#7B09FF]'}">🔥 剩余可抽：${p.remaining} 份</span>
+                <span class="text-slate-500">已抽出 ${wonPercent}%</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setStatusFilter(filter) {
+      state.statusFilter = filter;
+      ['all', 'pending', 'claimed'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (f === filter) {
+          btn.className = `px-2.5 py-1 bg-[#1A0B3B] text-white ${f !== 'all' ? 'border-l-2 border-[#1A0B3B]' : ''}`;
+        } else {
+          btn.className = `px-2.5 py-1 bg-white text-[#1A0B3B] ${f !== 'all' ? 'border-l-2 border-[#1A0B3B]' : ''}`;
+        }
+      });
+      renderRecords();
+    }
+
+    function renderRecords() {
+      const listEl = document.getElementById('winnerRecordsList');
+      const keyword = (document.getElementById('recordSearchInput').value || '').trim().toLowerCase();
+      document.getElementById('totalWinnersCount').textContent = state.records.length;
+
+      const filtered = state.records.filter(r => {
+        const matchStatus = state.statusFilter === 'all' || r.status === state.statusFilter;
+        const matchKey = !keyword || String(r.empId).toLowerCase().includes(keyword) || String(r.prizeName).toLowerCase().includes(keyword);
+        return matchStatus && matchKey;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-12 text-slate-400 font-bold text-xs">
+            <div class="text-3xl mb-2">📭</div>
+            暂无符合条件的中奖记录
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => {
+        const isClaimed = r.status === 'claimed';
+        return `
+          <div class="rounded-xl border-2 border-[#1A0B3B] p-2.5 flex items-center justify-between gap-2 transition-colors ${isClaimed ? 'bg-emerald-50/70' : 'bg-white shadow-[0_2px_0_#1A0B3B]'}">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="bg-[#1A0B3B] text-[#FFE600] text-xs font-black px-2 py-0.5 rounded-md">
+                  工号 ${escapeHtml(r.empId)}
+                </span>
+                <span class="bg-purple-100 text-[#7B09FF] border border-[#7B09FF]/30 text-[10px] font-black px-1.5 py-0.5 rounded">
+                  ${escapeHtml(r.prizeLevel)}
+                </span>
+              </div>
+              <div class="text-xs sm:text-sm font-black text-[#1A0B3B] truncate mt-1">
+                ${escapeHtml(r.prizeIcon || '🎁')} ${escapeHtml(r.prizeName)}
+              </div>
+              <div class="text-[10px] font-bold text-slate-400 mt-0.5">
+                🕒 ${escapeHtml(r.time)}
+              </div>
+            </div>
+
+            <!-- 发奖核销按钮 -->
+            <button
+              onclick="toggleRecordClaimStatus('${r.id}')"
+              title="点击切换发放核销状态"
+              class="pop-btn px-2.5 py-1.5 rounded-xl text-[11px] font-black shrink-0 ${isClaimed ? 'bg-emerald-400 text-[#1A0B3B]' : 'bg-[#FFE600] text-[#1A0B3B]'}"
+            >
+              ${isClaimed ? '✅ 已发放' : '⏳ 待发放'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 切换单条记录的“待发放 / 已发放”状态
+    async function toggleRecordClaimStatus(recordId) {
+      const idx = state.records.findIndex(r => String(r.id) === String(recordId));
+      if (idx === -1) return;
+
+      const currentStatus = state.records[idx].status;
+      const nextStatus = currentStatus === 'claimed' ? 'pending' : 'claimed';
+
+      // 乐观更新本地UI
+      state.records[idx].status = nextStatus;
+      saveLocalState();
+      renderRecords();
+
+      if (state.isCloudConnected && state.supabaseClient) {
+        const { error } = await state.supabaseClient
+          .from('records')
+          .update({ status: nextStatus })
+          .eq('id', recordId);
+
+        if (error) {
+          showToast('云端核销状态更新失败，请检查网络', 'error');
+          await refreshFromCloud();
+          return;
+        }
+      }
+
+      showToast(nextStatus === 'claimed' ? `✅ 工号 ${state.records[idx].empId} 已核销发奖` : `⏳ 已恢复为待发放状态`, 'success');
+    }
+
+    // ================= 抽奖核心逻辑 =================
+    function handleMachineClick() {
+      if (state.isSpinning) return;
+
+      const totalRemaining = state.prizes.reduce((sum, p) => sum + Math.max(0, p.total - p.won), 0);
+      if (totalRemaining <= 0) {
+        showToast('🎊 奖池所有奖品均已抽完啦！', 'error');
+        return;
+      }
+
+      document.getElementById('empIdInput').value = '';
+      document.getElementById('empIdError').classList.add('hidden');
+      const modal = document.getElementById('empIdModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('empIdInput').focus(), 80);
+    }
+
+    function closeEmpIdModal() {
+      const modal = document.getElementById('empIdModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function confirmEmpIdAndSpin() {
+      const rawVal = document.getElementById('empIdInput').value.trim();
+      const errEl = document.getElementById('empIdError');
+
+      if (!rawVal || !/^\d+$/.test(rawVal)) {
+        errEl.textContent = '请输入有效的纯数字工号（例如：10086）';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      // 检查单工号抽奖次数限制
+      const maxDraws = Number(state.settings.maxDrawsPerEmp || 1);
+      const existingCount = state.records.filter(r => String(r.empId) === rawVal).length;
+      if (existingCount >= maxDraws) {
+        errEl.textContent = `工号 ${rawVal} 已达到上限（每人限抽 ${maxDraws} 次）`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      // 若已连接云端，先同步最新库存防止本地过期
+      if (state.isCloudConnected) {
+        await refreshFromCloud();
+      }
+
+      const selectedPrize = pickRandomPrize();
+      if (!selectedPrize) {
+        errEl.textContent = '当前奖池库存已空，无法继续抽奖';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      closeEmpIdModal();
+      await executeSpinSequence(rawVal, selectedPrize);
+    }
+
+    // 按当前概率模式抽取一个有效奖品
+    function pickRandomPrize() {
+      const candidates = calculatePrizeProbabilities().filter(p => p.remaining > 0);
+      if (candidates.length === 0) return null;
+
+      if (state.settings.drawMode === 'stock') {
+        const totalPool = candidates.reduce((sum, p) => sum + p.remaining, 0);
+        let rand = Math.random() * totalPool;
+        for (const p of candidates) {
+          rand -= p.remaining;
+          if (rand <= 0) return p;
+        }
+        return candidates[candidates.length - 1];
+      } else {
+        // 固定百分比模式（归一化有效剩余奖品概率）
+        const totalWeight = candidates.reduce((sum, p) => sum + Math.max(0.01, Number(p.probability || 1)), 0);
+        let rand = Math.random() * totalWeight;
+        for (const p of candidates) {
+          rand -= Math.max(0.01, Number(p.probability || 1));
+          if (rand <= 0) return p;
+        }
+        return candidates[candidates.length - 1];
+      }
+    }
+
+    async function executeSpinSequence(empId, prize) {
+      state.isSpinning = true;
+      const machineEl = document.getElementById('gachaMachine');
+      const chuteEl = document.getElementById('dispenserChute');
+      const droppedEl = document.getElementById('droppedCapsule');
+      const btnEl = document.getElementById('spinTriggerBtn');
+
+      btnEl.disabled = true;
+      droppedEl.classList.remove('drop-anim');
+      chuteEl.classList.remove('open');
+
+      // 1. 旋钮旋转 + 扭蛋球剧烈洗牌
+      machineEl.classList.add('spinning', 'shaking');
+
+      // 2. 写入数据库/本地状态（云端优先调用原子防超发函数 claim_prize）
+      let wonRecord = null;
+      let actualPrize = prize;
+
+      try {
+        if (state.isCloudConnected && state.supabaseClient) {
+          const { data: rpcRes, error: rpcErr } = await state.supabaseClient.rpc('claim_prize', {
+            p_prize_id: prize.id,
+            p_emp_id: empId
+          });
+
+          if (!rpcErr && rpcRes && rpcRes.success) {
+            wonRecord = normalizeRemoteRecord(rpcRes.record);
+            await refreshFromCloud();
+          } else {
+            // 若该奖品刚被另一端抽完，重试一次其他剩余奖品
+            await refreshFromCloud();
+            const fallbackPrize = pickRandomPrize();
+            if (!fallbackPrize) throw new Error('所有奖品已被抽完');
+            actualPrize = fallbackPrize;
+            const { data: retryRes, error: retryErr } = await state.supabaseClient.rpc('claim_prize', {
+              p_prize_id: fallbackPrize.id,
+              p_emp_id: empId
+            });
+            if (retryErr || !retryRes || !retryRes.success) throw new Error('云端并发锁定失败，请重试');
+            wonRecord = normalizeRemoteRecord(retryRes.record);
+            await refreshFromCloud();
+          }
+        } else {
+          // 本地模式扣减库存
+          const pIdx = state.prizes.findIndex(p => p.id === prize.id);
+          if (pIdx !== -1 && state.prizes[pIdx].won < state.prizes[pIdx].total) {
+            state.prizes[pIdx].won += 1;
+          }
+          wonRecord = {
+            id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            empId: empId,
+            prizeId: prize.id,
+            prizeName: prize.name,
+            prizeLevel: prize.level,
+            prizeIcon: prize.icon || '🎁',
+            status: 'pending',
+            time: formatDateTime(new Date())
+          };
+          state.records.unshift(wonRecord);
+          saveLocalState();
+          renderAll();
+        }
+      } catch (err) {
+        machineEl.classList.remove('spinning', 'shaking');
+        btnEl.disabled = false;
+        state.isSpinning = false;
+        showToast(err.message || '抽奖请求异常，请重试', 'error');
+        return;
+      }
+
+      // 3. 等待 1.2 秒后停止洗牌，打开出蛋口掉落扭蛋
+      await sleep(1200);
+      machineEl.classList.remove('shaking');
+      chuteEl.classList.add('open');
+      droppedEl.classList.add('drop-anim');
+
+      // 4. 再等 0.7 秒弹出中奖结果并放礼花
+      await sleep(700);
+      machineEl.classList.remove('spinning');
+      btnEl.disabled = false;
+      state.isSpinning = false;
+
+      showResultModal(wonRecord || {
+        empId,
+        prizeName: actualPrize.name,
+        prizeLevel: actualPrize.level,
+        prizeIcon: actualPrize.icon || '🎁'
+      });
+    }
+
+    function showResultModal(record) {
+      document.getElementById('resultEmpId').textContent = record.empId;
+      document.getElementById('resultPrizeLevel').textContent = record.prizeLevel;
+      document.getElementById('resultPrizeName').textContent = record.prizeName;
+      document.getElementById('resultPrizeIcon').textContent = record.prizeIcon || '🎁';
+
+      const modal = document.getElementById('resultModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 95,
+          spread: 75,
+          origin: { y: 0.6 },
+          colors: ['#1018FF', '#7B09FF', '#DF00FF', '#00F5D4', '#FFE600']
+        });
+      }
+    }
+
+    function closeResultModal() {
+      const modal = document.getElementById('resultModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('dispenserChute').classList.remove('open');
+      document.getElementById('droppedCapsule').classList.remove('drop-anim');
+    }
+
+    // ================= 管理员后台逻辑 =================
+    function openAdminModal() {
+      const modal = document.getElementById('adminModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (state.adminUnlocked) {
+        showAdminDashboard();
+      } else {
+        document.getElementById('adminLoginView').classList.remove('hidden');
+        document.getElementById('adminDashboardView').classList.add('hidden');
+        document.getElementById('adminPwdInput').value = '';
+        document.getElementById('adminLoginError').classList.add('hidden');
+        setTimeout(() => document.getElementById('adminPwdInput').focus(), 80);
+      }
+    }
+
+    function closeAdminModal() {
+      const modal = document.getElementById('adminModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function verifyAdminPassword() {
+      const input = document.getElementById('adminPwdInput').value;
+      if (input === state.settings.adminPassword) {
+        state.adminUnlocked = true;
+        showAdminDashboard();
+      } else {
+        document.getElementById('adminLoginError').classList.remove('hidden');
+      }
+    }
+
+    function showAdminDashboard() {
+      document.getElementById('adminLoginView').classList.add('hidden');
+      document.getElementById('adminDashboardView').classList.remove('hidden');
+
+      document.getElementById('sbUrlInput').value = state.sbConfig.url || '';
+      document.getElementById('sbKeyInput').value = state.sbConfig.key || '';
+      document.getElementById('settingDrawMode').value = state.settings.drawMode;
+      document.getElementById('settingMaxDraws').value = state.settings.maxDrawsPerEmp;
+      document.getElementById('settingAdminPwd').value = '';
+
+      renderAdminPrizeTable();
+      renderAdminRecordsTable();
+    }
+
+    async function connectSupabaseFromAdmin() {
+      const url = document.getElementById('sbUrlInput').value;
+      const key = document.getElementById('sbKeyInput').value;
+      await initSupabase(url, key, false);
+    }
+
+    function disconnectSupabase() {
+      if (state.realtimeChannel && state.supabaseClient) {
+        state.supabaseClient.removeChannel(state.realtimeChannel);
+      }
+      state.isCloudConnected = false;
+      state.supabaseClient = null;
+      state.sbConfig = { url: '', key: '' };
+      saveLocalState();
+      updateCloudBadge('offline');
+      showToast('已断开云端连接，切换为本地模式', 'info');
+    }
+
+    function copyShareLink() {
+      if (!state.sbConfig.url || !state.sbConfig.key) {
+        showToast('请先填写并连接 Supabase 云端后再复制分享链接', 'error');
+        return;
+      }
+      const shareUrl = `${window.location.origin}${window.location.pathname}?url=${encodeURIComponent(state.sbConfig.url)}&key=${encodeURIComponent(state.sbConfig.key)}`;
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        showToast('📋 免配置分享链接已复制！可直接发给发放组打开', 'success');
+      }).catch(() => {
+        prompt('请手动复制下方链接发给发放组：', shareUrl);
+      });
+    }
+
+    function saveBasicSettings() {
+      state.settings.drawMode = document.getElementById('settingDrawMode').value;
+      state.settings.maxDrawsPerEmp = Math.max(1, parseInt(document.getElementById('settingMaxDraws').value || '1', 10));
+      const newPwd = document.getElementById('settingAdminPwd').value.trim();
+      if (newPwd) {
+        state.settings.adminPassword = newPwd;
+        document.getElementById('settingAdminPwd').value = '';
+      }
+      saveLocalState();
+      renderAll();
+      showToast('✅ 抽奖规则设置已保存', 'success');
+    }
+
+    function renderAdminPrizeTable() {
+      const tbody = document.getElementById('adminPrizeTbody');
+      const mode = document.getElementById('settingDrawMode').value;
+      document.getElementById('probColHeader').textContent = mode === 'stock' ? '实时概率(自动)' : '固定概率(%)';
+
+      const enriched = calculatePrizeProbabilities();
+      tbody.innerHTML = enriched.map((p, idx) => `
+        <tr data-prize-id="${p.id}">
+          <td class="p-1.5">
+            <input type="text" value="${escapeHtml(p.icon || '🎁')}" class="prize-icon-input w-12 text-center py-1 border-2 border-[#1A0B3B] rounded-lg" />
+          </td>
+          <td class="p-1.5">
+            <input type="text" value="${escapeHtml(p.level)}" class="prize-level-input w-24 px-2 py-1 border-2 border-[#1A0B3B] rounded-lg" />
+          </td>
+          <td class="p-1.5">
+            <input type="text" value="${escapeHtml(p.name)}" class="prize-name-input w-full min-w-[160px] px-2 py-1 border-2 border-[#1A0B3B] rounded-lg" />
+          </td>
+          <td class="p-1.5">
+            <input type="number" min="0" value="${p.total}" class="prize-total-input w-20 px-2 py-1 border-2 border-[#1A0B3B] rounded-lg" />
+          </td>
+          <td class="p-1.5">
+            <input type="number" min="0" value="${p.won}" class="prize-won-input w-20 px-2 py-1 border-2 border-[#1A0B3B] rounded-lg" />
+          </td>
+          <td class="p-1.5">
+            ${mode === 'stock'
+              ? `<span class="text-[#7B09FF] font-black">${p.calculatedProb.toFixed(1)}%</span>`
+              : `<input type="number" step="0.1" min="0" max="100" value="${p.probability || 0}" class="prize-prob-input w-20 px-2 py-1 border-2 border-[#1A0B3B] rounded-lg" />`
+            }
+          </td>
+          <td class="p-1.5 text-center">
+            <button onclick="removeAdminPrizeRow('${p.id}')" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 border border-rose-400 hover:bg-rose-200 font-black">删</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function addAdminPrizeRow() {
+      const newId = 'p_' + Date.now();
+      state.prizes.push({
+        id: newId,
+        name: '新活动奖品',
+        level: '纪念奖',
+        icon: '🎀',
+        total: 5,
+        won: 0,
+        probability: 10,
+        sort_order: state.prizes.length + 1
+      });
+      renderAdminPrizeTable();
+    }
+
+    async function removeAdminPrizeRow(id) {
+      state.prizes = state.prizes.filter(p => p.id !== id);
+      renderAdminPrizeTable();
+      if (state.isCloudConnected && state.supabaseClient) {
+        await state.supabaseClient.from('prizes').delete().eq('id', id);
+      }
+    }
+
+    async function saveAdminPrizes() {
+      const rows = Array.from(document.querySelectorAll('#adminPrizeTbody tr'));
+      const updated = rows.map((tr, idx) => {
+        const id = tr.getAttribute('data-prize-id');
+        const old = state.prizes.find(p => p.id === id) || {};
+        const icon = tr.querySelector('.prize-icon-input').value.trim() || '🎁';
+        const level = tr.querySelector('.prize-level-input').value.trim() || '幸运奖';
+        const name = tr.querySelector('.prize-name-input').value.trim() || '未命名奖品';
+        const total = Math.max(0, parseInt(tr.querySelector('.prize-total-input').value || '0', 10));
+        const won = Math.min(total, Math.max(0, parseInt(tr.querySelector('.prize-won-input').value || '0', 10)));
+        const probInput = tr.querySelector('.prize-prob-input');
+        const probability = probInput ? parseFloat(probInput.value || '0') : (old.probability || 0);
+
+        return { id, icon, level, name, total, won, probability, sort_order: idx + 1 };
+      });
+
+      state.prizes = updated;
+      saveLocalState();
+
+      if (state.isCloudConnected && state.supabaseClient) {
+        const { error } = await state.supabaseClient.from('prizes').upsert(updated);
+        if (error) {
+          showToast('云端奖品库同步失败：' + error.message, 'error');
+          return;
+        }
+      }
+
+      renderAll();
+      showToast('💾 奖品库已保存并实时同步！', 'success');
+    }
+
+    // 后台中奖记录列表与清除功能
+    function renderAdminRecordsTable() {
+      const tbody = document.getElementById('adminRecordsTbody');
+      const kw = (document.getElementById('adminRecordSearch').value || '').trim().toLowerCase();
+      const filtered = state.records.filter(r =>
+        !kw || String(r.empId).toLowerCase().includes(kw) || String(r.prizeName).toLowerCase().includes(kw)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">暂无中奖记录</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const isConfirming = state.deleteRowConfirmId === String(r.id);
+        return `
+          <tr>
+            <td class="p-2 font-black text-[#1018FF]">${escapeHtml(r.empId)}</td>
+            <td class="p-2">${escapeHtml(r.prizeIcon || '🎁')} [${escapeHtml(r.prizeLevel)}] ${escapeHtml(r.prizeName)}</td>
+            <td class="p-2 text-slate-500">${escapeHtml(r.time)}</td>
+            <td class="p-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${r.status === 'claimed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${r.status === 'claimed' ? '已发放' : '待发放'}
+              </span>
+            </td>
+            <td class="p-2 text-center">
+              <button
+                onclick="handleDeleteSingleRecord('${r.id}')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-black border border-[#1A0B3B] ${isConfirming ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700 hover:bg-rose-200'}"
+              >
+                ${isConfirming ? '确认删除?' : '删除'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function handleDeleteSingleRecord(recordId) {
+      if (state.deleteRowConfirmId !== String(recordId)) {
+        state.deleteRowConfirmId = String(recordId);
+        renderAdminRecordsTable();
+        setTimeout(() => {
+          if (state.deleteRowConfirmId === String(recordId)) {
+            state.deleteRowConfirmId = null;
+            renderAdminRecordsTable();
+          }
+        }, 3000);
+        return;
+      }
+
+      state.deleteRowConfirmId = null;
+      const target = state.records.find(r => String(r.id) === String(recordId));
+      if (!target) return;
+
+      const shouldRestore = document.getElementById('restoreStockOnClear').checked;
+      state.records = state.records.filter(r => String(r.id) !== String(recordId));
+
+      if (shouldRestore) {
+        const pIdx = state.prizes.findIndex(p => p.id === target.prizeId);
+        if (pIdx !== -1 && state.prizes[pIdx].won > 0) {
+          state.prizes[pIdx].won -= 1;
+        }
+      }
+
+      saveLocalState();
+
+      if (state.isCloudConnected && state.supabaseClient) {
+        await state.supabaseClient.from('records').delete().eq('id', recordId);
+        if (shouldRestore) {
+          const p = state.prizes.find(item => item.id === target.prizeId);
+          if (p) {
+            await state.supabaseClient.from('prizes').update({ won: p.won }).eq('id', p.id);
+          }
+        }
+      }
+
+      renderAll();
+      showToast('🗑️ 已删除该条中奖记录' + (shouldRestore ? '并归还库存' : ''), 'success');
+    }
+
+    async function handleClearAllRecords() {
+      const btn = document.getElementById('clearAllRecordsBtn');
+      if (!state.clearConfirmPending) {
+        state.clearConfirmPending = true;
+        btn.textContent = '⚠️ 再次点击确认清空全部!';
+        btn.classList.add('animate-pulse');
+        state.clearConfirmTimer = setTimeout(() => {
+          state.clearConfirmPending = false;
+          btn.textContent = '🗑️ 清除全部中奖记录';
+          btn.classList.remove('animate-pulse');
+        }, 3500);
+        return;
+      }
+
+      clearTimeout(state.clearConfirmTimer);
+      state.clearConfirmPending = false;
+      btn.textContent = '🗑️ 清除全部中奖记录';
+      btn.classList.remove('animate-pulse');
+
+      const shouldRestore = document.getElementById('restoreStockOnClear').checked;
+      state.records = [];
+
+      if (shouldRestore) {
+        state.prizes = state.prizes.map(p => ({ ...p, won: 0 }));
+      }
+
+      saveLocalState();
+
+      if (state.isCloudConnected && state.supabaseClient) {
+        // 删除云端所有中奖记录
+        await state.supabaseClient.from('records').delete().neq('emp_id', '__never__');
+        if (shouldRestore) {
+          for (const p of state.prizes) {
+            await state.supabaseClient.from('prizes').update({ won: 0 }).eq('id', p.id);
+          }
+        }
+      }
+
+      renderAll();
+      showToast('🧹 已清空全部中奖记录' + (shouldRestore ? '，所有奖品库存已重置满额' : ''), 'success');
+    }
+
+    // ================= 导出 CSV (Excel 可直接打开) =================
+    function exportRecordsCSV() {
+      if (state.records.length === 0) {
+        showToast('当前暂无中奖记录可导出', 'error');
+        return;
+      }
+
+      const headers = ['工号', '所中奖品', '奖品等级', '中奖时间', '发放状态'];
+      const rows = state.records.map(r => [
+        `"${String(r.empId).replace(/"/g, '""')}"`,
+        `"${String(r.prizeName).replace(/"/g, '""')}"`,
+        `"${String(r.prizeLevel).replace(/"/g, '""')}"`,
+        `"${String(r.time).replace(/"/g, '""')}"`,
+        `"${r.status === 'claimed' ? '已发放' : '待发放'}"`
+      ]);
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const ts = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ECBC_United_KX_扭蛋中奖记录_${ts}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('📥 Excel (CSV) 中奖名单导出成功！', 'success');
+    }
+
+    // ================= 工具函数 =================
+    function formatDateTime(input) {
+      const d = input ? new Date(input) : new Date();
+      if (isNaN(d.getTime())) return String(input);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bgMap = {
+        success: 'bg-emerald-400 text-[#1A0B3B]',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-[#FFE600] text-[#1A0B3B]'
+      };
+      el.className = `px-4 py-2.5 rounded-2xl border-[3px] border-[#1A0B3B] shadow-[0_4px_0_#1A0B3B] font-black text-xs sm:text-sm transition-all duration-300 ${bgMap[type] || bgMap.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
