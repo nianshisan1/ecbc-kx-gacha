@@ -35,7 +35,6 @@
       overflow-x: hidden;
     }
 
-    /* 背景波点网格装饰 */
     body::before {
       content: "";
       position: fixed;
@@ -46,7 +45,6 @@
       z-index: 0;
     }
 
-    /* 顶部霓虹糖果条纹 */
     .top-candy-bar {
       height: 8px;
       background: repeating-linear-gradient(
@@ -59,7 +57,6 @@
       border-bottom: 3px solid var(--border-ink);
     }
 
-    /* 波普粗描边卡片 */
     .pop-card {
       background: rgba(255, 255, 255, 0.96);
       border: 3.5px solid var(--border-ink);
@@ -67,7 +64,6 @@
       box-shadow: 0 7px 0 var(--border-ink);
     }
 
-    /* 波普按压按钮 */
     .pop-btn {
       border: 3px solid var(--border-ink);
       box-shadow: 0 4px 0 var(--border-ink);
@@ -88,7 +84,6 @@
       cursor: not-allowed;
     }
 
-    /* 自定义滚动条 */
     .custom-scroll::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -128,7 +123,6 @@
       transform: scale(1.015);
     }
 
-    /* 顶部小圆顶帽 */
     .machine-crown {
       width: 72px;
       height: 22px;
@@ -140,7 +134,6 @@
       z-index: 3;
     }
 
-    /* 顶部波普遮阳帽檐 */
     .machine-cap {
       width: 210px;
       height: 44px;
@@ -167,7 +160,6 @@
       box-shadow: 0 2px 0 var(--border-ink);
     }
 
-    /* 透明玻璃球罩 */
     .machine-globe {
       width: 236px;
       height: 205px;
@@ -181,7 +173,6 @@
       box-shadow: inset -12px -12px 24px rgba(123, 9, 255, 0.22), inset 10px 10px 20px rgba(255, 255, 255, 0.9);
     }
 
-    /* 玻璃高光弧线 */
     .globe-shine {
       position: absolute;
       top: 18px;
@@ -195,13 +186,11 @@
       z-index: 5;
     }
 
-    /* 扭蛋球集合容器 */
     .capsules-box {
       position: absolute;
       inset: 14px 14px 6px 14px;
     }
 
-    /* 单颗双色扭蛋球 */
     .capsule-ball {
       position: absolute;
       width: 40px;
@@ -239,7 +228,6 @@
       50% { transform: translateY(-4px) rotate(calc(var(--rot, 0deg) + 6deg)); }
     }
 
-    /* 抽奖洗牌剧烈翻滚动画 */
     .gacha-machine.shaking .capsule-ball {
       animation: jumbleBall 0.22s linear infinite !important;
     }
@@ -251,7 +239,6 @@
       100% { transform: translate(0, 0) rotate(360deg); }
     }
 
-    /* 机身金属颈环 */
     .machine-neck {
       width: 214px;
       height: 18px;
@@ -263,7 +250,6 @@
       box-shadow: 0 3px 0 var(--border-ink);
     }
 
-    /* 机身下半部主机体 */
     .machine-body {
       width: 228px;
       height: 196px;
@@ -281,7 +267,6 @@
       z-index: 2;
     }
 
-    /* 白色控制面板（无投币口，居中大旋钮） */
     .control-panel {
       width: 100%;
       height: 92px;
@@ -295,7 +280,6 @@
       position: relative;
     }
 
-    /* 装饰铆钉 */
     .rivet {
       position: absolute;
       width: 7px;
@@ -309,7 +293,6 @@
     .rivet.bl { bottom: 6px; left: 6px; }
     .rivet.br { bottom: 6px; right: 6px; }
 
-    /* 居中黄色霓虹旋钮 */
     .knob-base {
       width: 68px;
       height: 68px;
@@ -345,7 +328,6 @@
       transform: rotate(360deg);
     }
 
-    /* 底部出蛋口 */
     .dispenser-chute {
       width: 82px;
       height: 64px;
@@ -372,7 +354,6 @@
       transform: rotateX(72deg);
     }
 
-    /* 掉落的扭蛋 */
     .dropped-capsule {
       width: 44px;
       height: 44px;
@@ -404,7 +385,6 @@
       100% { transform: translateY(0px) scale(1) rotate(0deg); opacity: 1; }
     }
 
-    /* 机身底座脚垫 */
     .machine-feet {
       width: 204px;
       display: flex;
@@ -421,7 +401,6 @@
       border-radius: 0 0 10px 10px;
     }
 
-    /* 扭蛋开启裂开动画 */
     @keyframes capsulePopTop {
       0% { transform: translateY(0) rotate(0deg); }
       100% { transform: translateY(-26px) rotate(-18deg); }
@@ -437,7 +416,6 @@
       animation: capsulePopBottom 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
     }
 
-    /* 响应式小屏幕高度缩放扭蛋机以保证一屏全览 */
     @media (min-width: 1024px) and (max-height: 820px) {
       .gacha-machine-scale {
         transform: scale(0.86);
@@ -460,8 +438,43 @@
   <!-- 顶部糖果霓虹装饰条 -->
   <div class="top-candy-bar shrink-0 z-20"></div>
 
-  <!-- 主容器 -->
-  <div class="flex-1 flex flex-col max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-2.5 sm:py-3.5 gap-3 lg:overflow-hidden relative z-10">
+  <!-- ================= 全屏访问门禁遮罩（未输入访问密码前锁定主界面） ================= -->
+  <div id="accessGateOverlay" class="fixed inset-0 bg-[#1A0B3B]/92 backdrop-blur-xl flex items-center justify-center p-4 z-[80]">
+    <div class="pop-card w-full max-w-md p-6 sm:p-8 text-center relative">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-[#1018FF] via-[#7B09FF] to-[#DF00FF] border-[3.5px] border-[#1A0B3B] shadow-[0_4px_0_#1A0B3B] flex items-center justify-center text-3xl mb-3">
+        🛡️
+      </div>
+      <div class="inline-block bg-[#FFE600] text-[#1A0B3B] border-2 border-[#1A0B3B] rounded-full px-3 py-0.5 text-[11px] font-black mb-2">
+        ECBC United & KX 主题活动月专属系统
+      </div>
+      <h2 class="text-xl sm:text-2xl font-black text-[#1A0B3B]">工作人员访问验证</h2>
+      <p class="text-xs font-bold text-slate-500 mt-1.5 mb-5">
+        为防止活动数据受无关人员干扰，请输入现场访问密码进入系统<br/>
+        <span class="text-[#7B09FF]">（默认访问密码：ECBC2026）</span>
+      </p>
+
+      <div class="space-y-3">
+        <input
+          type="password"
+          id="accessGateInput"
+          autocomplete="off"
+          placeholder="请输入现场访问密码..."
+          oninput="document.getElementById('accessGateError').classList.add('hidden')"
+          onkeydown="if(event.key === 'Enter') verifyAccessGate();"
+          class="w-full text-center text-lg font-black tracking-widest py-3 px-4 rounded-2xl border-[3px] border-[#1A0B3B] bg-[#F8F7FF] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#7B09FF]/30"
+        />
+        <p id="accessGateError" class="hidden text-xs font-black text-rose-600 bg-rose-50 border border-rose-300 rounded-xl py-1.5 px-3">
+          ❌ 访问密码错误，请向活动负责人获取正确密码
+        </p>
+        <button onclick="verifyAccessGate()" class="pop-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] text-white font-black text-base">
+          🔓 验证并进入扭蛋幸运屋
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主容器（未解锁前隐藏交互内容） -->
+  <div id="mainAppWrapper" class="hidden flex-1 flex-col max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-2.5 sm:py-3.5 gap-3 lg:overflow-hidden relative z-10">
 
     <!-- 顶部品牌标题栏 -->
     <header class="pop-card px-4 py-2.5 sm:px-6 sm:py-3 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2.5 shrink-0">
@@ -484,7 +497,7 @@
         <!-- 云端实时同步状态徽章 -->
         <button onclick="openAdminModal()" id="cloudStatusBadge" class="pop-btn flex items-center gap-1.5 bg-amber-50 text-[#1A0B3B] px-3 py-1.5 rounded-xl text-xs font-extrabold">
           <span id="cloudStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-[#1A0B3B]"></span>
-          <span id="cloudStatusText">💾 本地模式</span>
+          <span id="cloudStatusText">⏳ 连接云端中...</span>
         </button>
 
         <!-- 剩余扭蛋总数 -->
@@ -495,6 +508,12 @@
             <span id="headerRemainingCount" class="text-sm sm:text-base font-black text-[#7B09FF]">0 / 0</span>
           </div>
         </div>
+
+        <!-- 立即锁屏按钮 -->
+        <button onclick="lockAccessGate()" title="离开设备时一键锁屏防误触" class="pop-btn bg-amber-100 text-[#1A0B3B] px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1">
+          <span>🔒</span>
+          <span>锁屏</span>
+        </button>
 
         <!-- 奖品库与云端管理入口 -->
         <button onclick="openAdminModal()" class="pop-btn bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] text-white px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center gap-1.5">
@@ -522,10 +541,7 @@
           </span>
         </div>
 
-        <!-- 奖池列表容器 -->
-        <div id="prizePoolList" class="flex-1 overflow-y-auto custom-scroll pr-1 pt-3 space-y-2.5">
-          <!-- 动态渲染奖品卡片 -->
-        </div>
+        <div id="prizePoolList" class="flex-1 overflow-y-auto custom-scroll pr-1 pt-3 space-y-2.5"></div>
       </section>
 
       <!-- ================= 中栏：3D 扭蛋机主舞台 ================= -->
@@ -536,7 +552,6 @@
           </span>
         </div>
 
-        <!-- 3D 扭蛋机主体 -->
         <div class="gacha-stage flex-1 flex items-center justify-center my-1">
           <div class="gacha-machine-scale">
             <div id="gachaMachine" class="gacha-machine" onclick="handleMachineClick()" title="点击扭蛋机开始抽奖">
@@ -545,7 +560,6 @@
                 <span class="cap-badge">★ ECBC & KX ★</span>
               </div>
 
-              <!-- 玻璃球罩与14颗扭蛋球 -->
               <div class="machine-globe">
                 <div class="globe-shine"></div>
                 <div id="capsulesContainer" class="capsules-box"></div>
@@ -553,7 +567,6 @@
 
               <div class="machine-neck"></div>
 
-              <!-- 机身控制面板与居中旋钮 -->
               <div class="machine-body">
                 <div class="control-panel">
                   <span class="rivet tl"></span>
@@ -561,7 +574,6 @@
                   <span class="rivet bl"></span>
                   <span class="rivet br"></span>
 
-                  <!-- 居中大旋钮 -->
                   <div class="knob-base">
                     <div class="knob-bar">
                       <div class="knob-core"></div>
@@ -569,7 +581,6 @@
                   </div>
                 </div>
 
-                <!-- 底部出蛋口 -->
                 <div id="dispenserChute" class="dispenser-chute">
                   <div class="dispenser-flap"></div>
                   <div id="droppedCapsule" class="dropped-capsule"></div>
@@ -584,7 +595,6 @@
           </div>
         </div>
 
-        <!-- 底部立即扭一扭主按钮 -->
         <div class="w-full max-w-xs shrink-0">
           <button id="spinTriggerBtn" onclick="handleMachineClick()" class="pop-btn w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-[#FFE600] via-[#FFD000] to-[#00F5D4] text-[#1A0B3B] font-black text-base sm:text-lg flex items-center justify-center gap-2">
             <span class="text-xl">🎰</span>
@@ -609,7 +619,6 @@
           </button>
         </div>
 
-        <!-- 搜索与核销状态过滤栏 -->
         <div class="pt-2.5 pb-2 flex flex-col sm:flex-row gap-2 shrink-0">
           <div class="relative flex-1">
             <input
@@ -629,10 +638,7 @@
           </div>
         </div>
 
-        <!-- 中奖记录列表 -->
-        <div id="winnerRecordsList" class="flex-1 overflow-y-auto custom-scroll pr-1 space-y-2">
-          <!-- 动态渲染中奖条目 -->
-        </div>
+        <div id="winnerRecordsList" class="flex-1 overflow-y-auto custom-scroll pr-1 space-y-2"></div>
       </section>
 
     </main>
@@ -640,7 +646,7 @@
 
   <!-- ================= 弹窗 1：输入工号弹窗 ================= -->
   <div id="empIdModal" class="fixed inset-0 bg-[#1A0B3B]/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="pop-card w-full max-w-md p-6 relative animate-[fadeIn_0.15s_ease-out]">
+    <div class="pop-card w-full max-w-md p-6 relative">
       <button onclick="closeEmpIdModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 border-2 border-[#1A0B3B] font-black text-sm hover:bg-rose-100">✕</button>
 
       <div class="text-center mb-4">
@@ -685,13 +691,9 @@
         🎉 咔嚓！扭蛋开启成功 🎉
       </div>
 
-      <!-- 裂开的扭蛋动效展示区 -->
       <div class="relative h-36 flex flex-col items-center justify-center my-1">
-        <!-- 上半壳 -->
         <div class="w-24 h-12 rounded-t-full bg-white border-[3.5px] border-[#1A0B3B] pop-open-top z-10 shadow-md"></div>
-        <!-- 中间奖品图标 -->
         <div id="resultPrizeIcon" class="text-5xl my-1 z-20 drop-shadow">🎁</div>
-        <!-- 下半壳 -->
         <div class="w-24 h-12 rounded-b-full bg-gradient-to-r from-[#00F5D4] to-[#7B09FF] border-[3.5px] border-[#1A0B3B] pop-open-bottom z-10 shadow-md"></div>
       </div>
 
@@ -716,10 +718,9 @@
     </div>
   </div>
 
-  <!-- ================= 弹窗 3：管理员后台（密码登录 + 管理面板） ================= -->
+  <!-- ================= 弹窗 3：管理员后台 ================= -->
   <div id="adminModal" class="fixed inset-0 bg-[#1A0B3B]/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5 z-50">
     <div class="pop-card w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
-      <!-- 后台顶栏 -->
       <div class="px-5 py-3.5 bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] text-white border-b-[3.5px] border-[#1A0B3B] flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
           <span class="text-xl">🛠️</span>
@@ -757,13 +758,13 @@
             <div class="flex items-center gap-2">
               <span class="text-lg">☁️</span>
               <div>
-                <h4 class="text-sm sm:text-base font-black text-[#1A0B3B]">Supabase 云端实时同步配置（抽奖组 & 发放组多端协同）</h4>
-                <p class="text-[11px] font-bold text-slate-600">填写 Project URL（不含 /rest/v1/）与 Publishable Key 后点击连接即可跨设备实时同步</p>
+                <h4 class="text-sm sm:text-base font-black text-[#1A0B3B]">Supabase 云端实时同步配置（已内置默认云端，打开即同步）</h4>
+                <p class="text-[11px] font-bold text-slate-600">所有设备打开网页后会自动连接内置云端；也可复制免密分享链接发给发放组</p>
               </div>
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="copyShareLink()" class="pop-btn bg-[#FFE600] text-[#1A0B3B] px-3 py-1.5 rounded-xl text-xs font-black">
-                📋 复制免配置分享链接 (发给发放组)
+                📋 复制免密直达链接 (发给发放组)
               </button>
               <button onclick="disconnectSupabase()" class="pop-btn bg-white text-slate-700 px-3 py-1.5 rounded-xl text-xs font-black">
                 断开云端
@@ -778,20 +779,25 @@
             </div>
             <div class="md:col-span-5">
               <label class="block text-[11px] font-black text-[#1A0B3B] mb-1">Anon / Publishable Key</label>
-              <input type="text" id="sbKeyInput" placeholder="sb_publishable_... 或 eyJ..." class="w-full px-3 py-2 text-xs font-bold bg-white border-2 border-[#1A0B3B] rounded-xl" />
+              <input type="text" id="sbKeyInput" placeholder="eyJ... 或 sb_publishable_..." class="w-full px-3 py-2 text-xs font-bold bg-white border-2 border-[#1A0B3B] rounded-xl" />
             </div>
             <div class="md:col-span-2 flex items-end">
               <button onclick="connectSupabaseFromAdmin()" class="pop-btn w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#1018FF] to-[#DF00FF] text-white text-xs font-black">
-                🔗 连接云端
+                🔗 重新连接
               </button>
             </div>
           </div>
         </div>
 
-        <!-- 区块 2：抽奖规则与基础设置 -->
+        <!-- 区块 2：访问门禁、抽奖规则与基础设置 -->
         <div class="bg-white border-[3px] border-[#1A0B3B] rounded-2xl p-4">
-          <h4 class="text-sm sm:text-base font-black text-[#1A0B3B] mb-3">⚙️ 抽奖概率模式与防刷规则</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <h4 class="text-sm sm:text-base font-black text-[#1A0B3B] mb-3">⚙️ 访问门禁密码、抽奖概率与防刷规则</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <div class="bg-amber-50 p-3 rounded-xl border-2 border-[#1A0B3B]">
+              <label class="block font-black text-[#1A0B3B] mb-1">🛡️ 现场访问门禁密码</label>
+              <input type="text" id="settingAccessPwd" placeholder="默认 ECBC2026" class="w-full p-1.5 rounded-lg border-2 border-[#1A0B3B] font-bold bg-white" />
+            </div>
+
             <div class="bg-slate-50 p-3 rounded-xl border-2 border-[#1A0B3B]">
               <label class="block font-black text-[#1A0B3B] mb-1">中奖概率计算模式</label>
               <select id="settingDrawMode" onchange="renderAdminPrizeTable()" class="w-full p-1.5 rounded-lg border-2 border-[#1A0B3B] font-bold bg-white">
@@ -812,7 +818,7 @@
 
             <div class="bg-slate-50 p-3 rounded-xl border-2 border-[#1A0B3B] flex items-end">
               <button onclick="saveBasicSettings()" class="pop-btn w-full py-2 rounded-xl bg-[#00F5D4] text-[#1A0B3B] font-black">
-                保存规则设置
+                保存全部设置
               </button>
             </div>
           </div>
@@ -848,9 +854,7 @@
                   <th class="p-2 w-16 text-center">操作</th>
                 </tr>
               </thead>
-              <tbody id="adminPrizeTbody" class="divide-y divide-slate-200 font-bold">
-                <!-- 动态渲染 -->
-              </tbody>
+              <tbody id="adminPrizeTbody" class="divide-y divide-slate-200 font-bold"></tbody>
             </table>
           </div>
         </div>
@@ -890,9 +894,7 @@
                   <th class="p-2 text-center">单条操作</th>
                 </tr>
               </thead>
-              <tbody id="adminRecordsTbody" class="divide-y divide-slate-200 font-bold">
-                <!-- 动态渲染 -->
-              </tbody>
+              <tbody id="adminRecordsTbody" class="divide-y divide-slate-200 font-bold"></tbody>
             </table>
           </div>
         </div>
@@ -902,9 +904,15 @@
   </div>
 
   <!-- 全局非阻塞 Toast 提示 -->
-  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] flex flex-col items-center gap-2 pointer-events-none"></div>
 
   <script>
+    // ================= 内置专属 Supabase 云端连接配置（任何设备打开即自动连接） =================
+    const DEFAULT_SUPABASE_CONFIG = {
+      url: 'https://lcmxfvmewmyefibbbmgc.supabase.co',
+      key: 'sb_publishable_NM9nSB-SrfKiu9DDJ47s8g_kOiFiwtf'
+    };
+
     // ================= 初始默认数据与全局状态 =================
     const DEFAULT_PRIZES = [
       { id: 'p1', name: 'Switch OLED 潮玩限定套装', level: '特等奖', icon: '🎮', total: 1, won: 0, probability: 3.3, sort_order: 1 },
@@ -918,20 +926,22 @@
       PRIZES: 'ecbc_kx_gacha_prizes_v1',
       RECORDS: 'ecbc_kx_gacha_records_v1',
       SETTINGS: 'ecbc_kx_gacha_settings_v1',
-      SB_CONFIG: 'ecbc_kx_gacha_sb_config_v1'
+      SB_CONFIG: 'ecbc_kx_gacha_sb_config_v1',
+      ACCESS_UNLOCKED: 'ecbc_kx_gacha_access_unlocked_v1'
     };
 
     let state = {
       prizes: [],
       records: [],
       settings: {
-        drawMode: 'stock', // 'stock' 或 'fixed'
+        drawMode: 'stock',
         maxDrawsPerEmp: 1,
-        adminPassword: '8888'
+        adminPassword: '8888',
+        accessPassword: 'ECBC2026'
       },
       sbConfig: {
-        url: '',
-        key: ''
+        url: DEFAULT_SUPABASE_CONFIG.url,
+        key: DEFAULT_SUPABASE_CONFIG.key
       },
       isCloudConnected: false,
       supabaseClient: null,
@@ -949,6 +959,7 @@
       renderGlobeCapsules();
       loadLocalState();
       checkUrlParamsForSupabase();
+      initAccessGateState();
       renderAll();
 
       if (state.sbConfig.url && state.sbConfig.key) {
@@ -956,7 +967,50 @@
       }
     });
 
-    // 绘制玻璃球罩内的14颗双色扭蛋球
+    // ================= 访问门禁锁屏控制 =================
+    function initAccessGateState() {
+      const unlockedFlag = localStorage.getItem(STORAGE_KEYS.ACCESS_UNLOCKED);
+      if (unlockedFlag === state.settings.accessPassword) {
+        unlockAccessGateUI();
+      } else {
+        lockAccessGateUI();
+        setTimeout(() => document.getElementById('accessGateInput')?.focus(), 100);
+      }
+    }
+
+    function verifyAccessGate() {
+      const val = (document.getElementById('accessGateInput').value || '').trim();
+      if (val === state.settings.accessPassword) {
+        localStorage.setItem(STORAGE_KEYS.ACCESS_UNLOCKED, state.settings.accessPassword);
+        unlockAccessGateUI();
+        showToast('🔓 验证通过，欢迎进入扭蛋幸运屋！', 'success');
+      } else {
+        document.getElementById('accessGateError').classList.remove('hidden');
+      }
+    }
+
+    function lockAccessGate() {
+      localStorage.removeItem(STORAGE_KEYS.ACCESS_UNLOCKED);
+      lockAccessGateUI();
+      showToast('🔒 已锁定屏幕，防止无关人员误操作', 'info');
+    }
+
+    function unlockAccessGateUI() {
+      document.getElementById('accessGateOverlay').classList.add('hidden');
+      const main = document.getElementById('mainAppWrapper');
+      main.classList.remove('hidden');
+      main.classList.add('flex');
+    }
+
+    function lockAccessGateUI() {
+      document.getElementById('accessGateInput').value = '';
+      document.getElementById('accessGateError').classList.add('hidden');
+      document.getElementById('accessGateOverlay').classList.remove('hidden');
+      const main = document.getElementById('mainAppWrapper');
+      main.classList.add('hidden');
+      main.classList.remove('flex');
+    }
+
     function renderGlobeCapsules() {
       const container = document.getElementById('capsulesContainer');
       const colors = ['#FF2A85', '#00F5D4', '#FFE600', '#7B09FF', '#1018FF', '#FF7B00', '#00BBF9'];
@@ -984,7 +1038,6 @@
       }).join('');
     }
 
-    // 加载本地缓存
     function loadLocalState() {
       try {
         const savedPrizes = localStorage.getItem(STORAGE_KEYS.PRIZES);
@@ -995,7 +1048,12 @@
         state.prizes = savedPrizes ? JSON.parse(savedPrizes) : JSON.parse(JSON.stringify(DEFAULT_PRIZES));
         state.records = savedRecords ? JSON.parse(savedRecords) : [];
         if (savedSettings) state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
-        if (savedSb) state.sbConfig = { ...state.sbConfig, ...JSON.parse(savedSb) };
+        if (savedSb) {
+          const parsedSb = JSON.parse(savedSb);
+          if (parsedSb.url && parsedSb.key) {
+            state.sbConfig = parsedSb;
+          }
+        }
       } catch (e) {
         state.prizes = JSON.parse(JSON.stringify(DEFAULT_PRIZES));
         state.records = [];
@@ -1009,16 +1067,24 @@
       localStorage.setItem(STORAGE_KEYS.SB_CONFIG, JSON.stringify(state.sbConfig));
     }
 
-    // 解析免配置分享链接中的 URL 参数 (?url=...&key=...)
     function checkUrlParamsForSupabase() {
       const params = new URLSearchParams(window.location.search);
       const urlParam = params.get('url');
       const keyParam = params.get('key');
+      const tokenParam = params.get('token');
+
+      if (tokenParam) {
+        state.settings.accessPassword = tokenParam;
+        localStorage.setItem(STORAGE_KEYS.ACCESS_UNLOCKED, tokenParam);
+      }
+
       if (urlParam && keyParam) {
         state.sbConfig.url = urlParam.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
         state.sbConfig.key = keyParam.trim();
         saveLocalState();
-        // 清理地址栏敏感参数展示，保持整洁
+      }
+
+      if (urlParam || keyParam || tokenParam) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
     }
@@ -1037,7 +1103,6 @@
         updateCloudBadge('connecting');
         const client = window.supabase.createClient(cleanUrl, cleanKey);
 
-        // 测试读取奖品表
         const { data: remotePrizes, error: prizeErr } = await client
           .from('prizes')
           .select('*')
@@ -1045,7 +1110,6 @@
 
         if (prizeErr) throw prizeErr;
 
-        // 读取中奖记录表
         const { data: remoteRecords, error: recErr } = await client
           .from('records')
           .select('*')
@@ -1057,7 +1121,6 @@
         state.sbConfig = { url: cleanUrl, key: cleanKey };
         state.isCloudConnected = true;
 
-        // 如果云端奖品表为空，自动将当前本地奖品初始化推送到云端
         if (!remotePrizes || remotePrizes.length === 0) {
           const seedRows = state.prizes.map((p, idx) => ({
             id: p.id,
@@ -1087,7 +1150,7 @@
         state.isCloudConnected = false;
         state.supabaseClient = null;
         updateCloudBadge('error');
-        if (!silent) showToast('连接失败：请确认已运行建表 SQL 且密钥正确', 'error');
+        if (!silent) showToast('连接失败：请检查网络或 Supabase 授权', 'error');
         return false;
       }
     }
@@ -1168,7 +1231,6 @@
       }
     }
 
-    // 计算每个奖项的实时概率
     function calculatePrizeProbabilities() {
       const totalRemaining = state.prizes.reduce((sum, p) => sum + Math.max(0, p.total - p.won), 0);
       return state.prizes.map(p => {
@@ -1233,7 +1295,6 @@
               </div>
             </div>
 
-            <!-- 进度条 -->
             <div class="mt-2.5">
               <div class="w-full h-2.5 bg-slate-200 rounded-full border border-[#1A0B3B] overflow-hidden">
                 <div class="h-full bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] transition-all duration-300" style="width:${wonPercent}%"></div>
@@ -1303,7 +1364,6 @@
               </div>
             </div>
 
-            <!-- 发奖核销按钮 -->
             <button
               onclick="toggleRecordClaimStatus('${r.id}')"
               title="点击切换发放核销状态"
@@ -1316,7 +1376,6 @@
       }).join('');
     }
 
-    // 切换单条记录的“待发放 / 已发放”状态
     async function toggleRecordClaimStatus(recordId) {
       const idx = state.records.findIndex(r => String(r.id) === String(recordId));
       if (idx === -1) return;
@@ -1324,7 +1383,6 @@
       const currentStatus = state.records[idx].status;
       const nextStatus = currentStatus === 'claimed' ? 'pending' : 'claimed';
 
-      // 乐观更新本地UI
       state.records[idx].status = nextStatus;
       saveLocalState();
       renderRecords();
@@ -1379,7 +1437,6 @@
         return;
       }
 
-      // 检查单工号抽奖次数限制
       const maxDraws = Number(state.settings.maxDrawsPerEmp || 1);
       const existingCount = state.records.filter(r => String(r.empId) === rawVal).length;
       if (existingCount >= maxDraws) {
@@ -1388,7 +1445,6 @@
         return;
       }
 
-      // 若已连接云端，先同步最新库存防止本地过期
       if (state.isCloudConnected) {
         await refreshFromCloud();
       }
@@ -1404,7 +1460,6 @@
       await executeSpinSequence(rawVal, selectedPrize);
     }
 
-    // 按当前概率模式抽取一个有效奖品
     function pickRandomPrize() {
       const candidates = calculatePrizeProbabilities().filter(p => p.remaining > 0);
       if (candidates.length === 0) return null;
@@ -1418,7 +1473,6 @@
         }
         return candidates[candidates.length - 1];
       } else {
-        // 固定百分比模式（归一化有效剩余奖品概率）
         const totalWeight = candidates.reduce((sum, p) => sum + Math.max(0.01, Number(p.probability || 1)), 0);
         let rand = Math.random() * totalWeight;
         for (const p of candidates) {
@@ -1439,11 +1493,8 @@
       btnEl.disabled = true;
       droppedEl.classList.remove('drop-anim');
       chuteEl.classList.remove('open');
-
-      // 1. 旋钮旋转 + 扭蛋球剧烈洗牌
       machineEl.classList.add('spinning', 'shaking');
 
-      // 2. 写入数据库/本地状态（云端优先调用原子防超发函数 claim_prize）
       let wonRecord = null;
       let actualPrize = prize;
 
@@ -1458,7 +1509,6 @@
             wonRecord = normalizeRemoteRecord(rpcRes.record);
             await refreshFromCloud();
           } else {
-            // 若该奖品刚被另一端抽完，重试一次其他剩余奖品
             await refreshFromCloud();
             const fallbackPrize = pickRandomPrize();
             if (!fallbackPrize) throw new Error('所有奖品已被抽完');
@@ -1472,7 +1522,6 @@
             await refreshFromCloud();
           }
         } else {
-          // 本地模式扣减库存
           const pIdx = state.prizes.findIndex(p => p.id === prize.id);
           if (pIdx !== -1 && state.prizes[pIdx].won < state.prizes[pIdx].total) {
             state.prizes[pIdx].won += 1;
@@ -1499,13 +1548,11 @@
         return;
       }
 
-      // 3. 等待 1.2 秒后停止洗牌，打开出蛋口掉落扭蛋
       await sleep(1200);
       machineEl.classList.remove('shaking');
       chuteEl.classList.add('open');
       droppedEl.classList.add('drop-anim');
 
-      // 4. 再等 0.7 秒弹出中奖结果并放礼花
       await sleep(700);
       machineEl.classList.remove('spinning');
       btnEl.disabled = false;
@@ -1586,6 +1633,7 @@
 
       document.getElementById('sbUrlInput').value = state.sbConfig.url || '';
       document.getElementById('sbKeyInput').value = state.sbConfig.key || '';
+      document.getElementById('settingAccessPwd').value = state.settings.accessPassword || 'ECBC2026';
       document.getElementById('settingDrawMode').value = state.settings.drawMode;
       document.getElementById('settingMaxDraws').value = state.settings.maxDrawsPerEmp;
       document.getElementById('settingAdminPwd').value = '';
@@ -1613,19 +1661,25 @@
     }
 
     function copyShareLink() {
-      if (!state.sbConfig.url || !state.sbConfig.key) {
-        showToast('请先填写并连接 Supabase 云端后再复制分享链接', 'error');
-        return;
-      }
-      const shareUrl = `${window.location.origin}${window.location.pathname}?url=${encodeURIComponent(state.sbConfig.url)}&key=${encodeURIComponent(state.sbConfig.key)}`;
+      const targetUrl = state.sbConfig.url || DEFAULT_SUPABASE_CONFIG.url;
+      const targetKey = state.sbConfig.key || DEFAULT_SUPABASE_CONFIG.key;
+      const shareUrl = `${window.location.origin}${window.location.pathname}?url=${encodeURIComponent(targetUrl)}&key=${encodeURIComponent(targetKey)}&token=${encodeURIComponent(state.settings.accessPassword)}`;
       navigator.clipboard.writeText(shareUrl).then(() => {
-        showToast('📋 免配置分享链接已复制！可直接发给发放组打开', 'success');
+        showToast('📋 免密直达链接已复制！仅限发给发放组使用', 'success');
       }).catch(() => {
         prompt('请手动复制下方链接发给发放组：', shareUrl);
       });
     }
 
     function saveBasicSettings() {
+      const newAccessPwd = document.getElementById('settingAccessPwd').value.trim();
+      if (!newAccessPwd) {
+        showToast('现场访问门禁密码不能为空', 'error');
+        return;
+      }
+      state.settings.accessPassword = newAccessPwd;
+      localStorage.setItem(STORAGE_KEYS.ACCESS_UNLOCKED, newAccessPwd);
+
       state.settings.drawMode = document.getElementById('settingDrawMode').value;
       state.settings.maxDrawsPerEmp = Math.max(1, parseInt(document.getElementById('settingMaxDraws').value || '1', 10));
       const newPwd = document.getElementById('settingAdminPwd').value.trim();
@@ -1635,7 +1689,7 @@
       }
       saveLocalState();
       renderAll();
-      showToast('✅ 抽奖规则设置已保存', 'success');
+      showToast('✅ 访问门禁与抽奖规则已保存', 'success');
     }
 
     function renderAdminPrizeTable() {
@@ -1644,7 +1698,7 @@
       document.getElementById('probColHeader').textContent = mode === 'stock' ? '实时概率(自动)' : '固定概率(%)';
 
       const enriched = calculatePrizeProbabilities();
-      tbody.innerHTML = enriched.map((p, idx) => `
+      tbody.innerHTML = enriched.map(p => `
         <tr data-prize-id="${p.id}">
           <td class="p-1.5">
             <input type="text" value="${escapeHtml(p.icon || '🎁')}" class="prize-icon-input w-12 text-center py-1 border-2 border-[#1A0B3B] rounded-lg" />
@@ -1728,7 +1782,6 @@
       showToast('💾 奖品库已保存并实时同步！', 'success');
     }
 
-    // 后台中奖记录列表与清除功能
     function renderAdminRecordsTable() {
       const tbody = document.getElementById('adminRecordsTbody');
       const kw = (document.getElementById('adminRecordSearch').value || '').trim().toLowerCase();
@@ -1838,7 +1891,6 @@
       saveLocalState();
 
       if (state.isCloudConnected && state.supabaseClient) {
-        // 删除云端所有中奖记录
         await state.supabaseClient.from('records').delete().neq('emp_id', '__never__');
         if (shouldRestore) {
           for (const p of state.prizes) {
@@ -1851,7 +1903,6 @@
       showToast('🧹 已清空全部中奖记录' + (shouldRestore ? '，所有奖品库存已重置满额' : ''), 'success');
     }
 
-    // ================= 导出 CSV (Excel 可直接打开) =================
     function exportRecordsCSV() {
       if (state.records.length === 0) {
         showToast('当前暂无中奖记录可导出', 'error');
@@ -1886,7 +1937,6 @@
       showToast('📥 Excel (CSV) 中奖名单导出成功！', 'success');
     }
 
-    // ================= 工具函数 =================
     function formatDateTime(input) {
       const d = input ? new Date(input) : new Date();
       if (isNaN(d.getTime())) return String(input);
