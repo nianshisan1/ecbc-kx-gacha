@@ -666,7 +666,7 @@
             autocomplete="off"
             placeholder="在此输入数字工号..."
             oninput="this.value = this.value.replace(/\D/g, ''); document.getElementById('empIdError').classList.add('hidden');"
-            onkeydown="if(event.key === 'Enter') confirmEmpIdAndSpin();"
+            onkeydown="if(event.key === 'Enter') { event.preventDefault(); confirmEmpIdAndSpin(); }"
             class="w-full text-center text-2xl font-black tracking-widest py-3 px-4 rounded-2xl border-[3px] border-[#1A0B3B] bg-[#F8F7FF] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#7B09FF]/30"
           />
           <p id="empIdError" class="hidden text-center text-xs font-black text-rose-600 mt-1.5 bg-rose-50 border border-rose-300 rounded-lg py-1 px-2"></p>
@@ -676,7 +676,7 @@
           <button onclick="closeEmpIdModal()" class="pop-btn flex-1 py-2.5 rounded-xl bg-slate-100 text-[#1A0B3B] font-black text-sm">
             取消
           </button>
-          <button onclick="confirmEmpIdAndSpin()" class="pop-btn flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] text-white font-black text-base">
+          <button id="confirmSpinBtn" onclick="confirmEmpIdAndSpin()" class="pop-btn flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] text-white font-black text-base">
             🎰 确认并启动扭蛋
           </button>
         </div>
@@ -948,6 +948,7 @@
       realtimeChannel: null,
       statusFilter: 'all',
       isSpinning: false,
+      isSubmitting: false,
       adminUnlocked: false,
       clearConfirmTimer: null,
       clearConfirmPending: false,
@@ -1177,10 +1178,10 @@
       state.realtimeChannel = state.supabaseClient
         .channel('ecbc-kx-gacha-sync')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'prizes' }, async () => {
-          await refreshFromCloud();
+          if (!state.isSpinning) await refreshFromCloud();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, async () => {
-          await refreshFromCloud();
+          if (!state.isSpinning) await refreshFromCloud();
         })
         .subscribe();
     }
@@ -1403,15 +1404,19 @@
       showToast(nextStatus === 'claimed' ? `✅ 工号 ${state.records[idx].empId} 已核销发奖` : `⏳ 已恢复为待发放状态`, 'success');
     }
 
-    // ================= 抽奖核心逻辑 =================
+    // ================= 抽奖核心逻辑（含防连点锁与极速响应） =================
     function handleMachineClick() {
-      if (state.isSpinning) return;
+      if (state.isSpinning || state.isSubmitting) return;
 
       const totalRemaining = state.prizes.reduce((sum, p) => sum + Math.max(0, p.total - p.won), 0);
       if (totalRemaining <= 0) {
         showToast('🎊 奖池所有奖品均已抽完啦！', 'error');
         return;
       }
+
+      const submitBtn = document.getElementById('confirmSpinBtn');
+      if (submitBtn) submitBtn.disabled = false;
+      state.isSubmitting = false;
 
       document.getElementById('empIdInput').value = '';
       document.getElementById('empIdError').classList.add('hidden');
@@ -1428,8 +1433,11 @@
     }
 
     async function confirmEmpIdAndSpin() {
+      if (state.isSubmitting || state.isSpinning) return;
+
       const rawVal = document.getElementById('empIdInput').value.trim();
       const errEl = document.getElementById('empIdError');
+      const submitBtn = document.getElementById('confirmSpinBtn');
 
       if (!rawVal || !/^\d+$/.test(rawVal)) {
         errEl.textContent = '请输入有效的纯数字工号（例如：10086）';
@@ -1445,19 +1453,26 @@
         return;
       }
 
-      if (state.isCloudConnected) {
-        await refreshFromCloud();
-      }
+      // 立即上锁，防止连点或连按回车触发多次抽奖
+      state.isSubmitting = true;
+      if (submitBtn) submitBtn.disabled = true;
 
-      const selectedPrize = pickRandomPrize();
-      if (!selectedPrize) {
-        errEl.textContent = '当前奖池库存已空，无法继续抽奖';
-        errEl.classList.remove('hidden');
-        return;
-      }
+      try {
+        const selectedPrize = pickRandomPrize();
+        if (!selectedPrize) {
+          errEl.textContent = '当前奖池库存已空，无法继续抽奖';
+          errEl.classList.remove('hidden');
+          state.isSubmitting = false;
+          if (submitBtn) submitBtn.disabled = false;
+          return;
+        }
 
-      closeEmpIdModal();
-      await executeSpinSequence(rawVal, selectedPrize);
+        closeEmpIdModal();
+        await executeSpinSequence(rawVal, selectedPrize);
+      } finally {
+        state.isSubmitting = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }
     }
 
     function pickRandomPrize() {
@@ -1484,7 +1499,9 @@
     }
 
     async function executeSpinSequence(empId, prize) {
+      if (state.isSpinning) return;
       state.isSpinning = true;
+
       const machineEl = document.getElementById('gachaMachine');
       const chuteEl = document.getElementById('dispenserChute');
       const droppedEl = document.getElementById('droppedCapsule');
@@ -1500,27 +1517,40 @@
 
       try {
         if (state.isCloudConnected && state.supabaseClient) {
-          const { data: rpcRes, error: rpcErr } = await state.supabaseClient.rpc('claim_prize', {
+          let { data: rpcRes, error: rpcErr } = await state.supabaseClient.rpc('claim_prize', {
             p_prize_id: prize.id,
             p_emp_id: empId
           });
 
-          if (!rpcErr && rpcRes && rpcRes.success) {
-            wonRecord = normalizeRemoteRecord(rpcRes.record);
-            await refreshFromCloud();
-          } else {
+          if (rpcErr || !rpcRes || !rpcRes.success) {
             await refreshFromCloud();
             const fallbackPrize = pickRandomPrize();
             if (!fallbackPrize) throw new Error('所有奖品已被抽完');
             actualPrize = fallbackPrize;
-            const { data: retryRes, error: retryErr } = await state.supabaseClient.rpc('claim_prize', {
+            const retry = await state.supabaseClient.rpc('claim_prize', {
               p_prize_id: fallbackPrize.id,
               p_emp_id: empId
             });
-            if (retryErr || !retryRes || !retryRes.success) throw new Error('云端并发锁定失败，请重试');
-            wonRecord = normalizeRemoteRecord(retryRes.record);
-            await refreshFromCloud();
+            rpcRes = retry.data;
+            rpcErr = retry.error;
+            if (rpcErr || !rpcRes || !rpcRes.success) {
+              throw new Error('云端并发锁定失败，请重试');
+            }
           }
+
+          wonRecord = normalizeRemoteRecord(rpcRes.record);
+
+          // 优先即时更新本地状态并渲染，随后静默对齐云端最新库存
+          const pIdx = state.prizes.findIndex(p => String(p.id) === String(wonRecord.prizeId));
+          if (pIdx !== -1 && state.prizes[pIdx].won < state.prizes[pIdx].total) {
+            state.prizes[pIdx].won += 1;
+          }
+          if (!state.records.some(r => String(r.id) === String(wonRecord.id))) {
+            state.records.unshift(wonRecord);
+          }
+          saveLocalState();
+          renderAll();
+          refreshFromCloud();
         } else {
           const pIdx = state.prizes.findIndex(p => p.id === prize.id);
           if (pIdx !== -1 && state.prizes[pIdx].won < state.prizes[pIdx].total) {
@@ -1548,12 +1578,12 @@
         return;
       }
 
-      await sleep(1200);
+      await sleep(850);
       machineEl.classList.remove('shaking');
       chuteEl.classList.add('open');
       droppedEl.classList.add('drop-anim');
 
-      await sleep(700);
+      await sleep(450);
       machineEl.classList.remove('spinning');
       btnEl.disabled = false;
       state.isSpinning = false;
