@@ -644,7 +644,7 @@
     </main>
   </div>
 
-  <!-- ================= 弹窗 1：输入工号弹窗 ================= -->
+  <!-- ================= 弹窗 1：输入工号弹窗（仅限 6 位或 9 位数字） ================= -->
   <div id="empIdModal" class="fixed inset-0 bg-[#1A0B3B]/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="pop-card w-full max-w-md p-6 relative">
       <button onclick="closeEmpIdModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 border-2 border-[#1A0B3B] font-black text-sm hover:bg-rose-100">✕</button>
@@ -654,7 +654,7 @@
           🎫
         </div>
         <h3 class="text-xl font-black text-[#1A0B3B]">请输入参与工号</h3>
-        <p class="text-xs font-bold text-slate-500 mt-1">仅支持纯数字工号（例如：10086）</p>
+        <p class="text-xs font-bold text-slate-500 mt-1">防呆规则：仅支持 <span class="text-[#1018FF] font-black">6 位</span> 或 <span class="text-[#7B09FF] font-black">9 位</span> 纯数字工号</p>
       </div>
 
       <div class="space-y-3">
@@ -663,12 +663,17 @@
             type="text"
             id="empIdInput"
             inputmode="numeric"
+            maxlength="9"
             autocomplete="off"
-            placeholder="在此输入数字工号..."
-            oninput="this.value = this.value.replace(/\D/g, ''); document.getElementById('empIdError').classList.add('hidden');"
+            placeholder="输入 6 位或 9 位数字工号..."
+            oninput="handleEmpIdInput(this)"
             onkeydown="if(event.key === 'Enter') { event.preventDefault(); confirmEmpIdAndSpin(); }"
             class="w-full text-center text-2xl font-black tracking-widest py-3 px-4 rounded-2xl border-[3px] border-[#1A0B3B] bg-[#F8F7FF] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#7B09FF]/30"
           />
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-400 mt-1.5 px-1">
+            <span>请与员工核对后再启动</span>
+            <span>当前已输 <span id="empIdDigitCount" class="text-[#7B09FF] font-black">0</span> / 9 位</span>
+          </div>
           <p id="empIdError" class="hidden text-center text-xs font-black text-rose-600 mt-1.5 bg-rose-50 border border-rose-300 rounded-lg py-1 px-2"></p>
         </div>
 
@@ -699,7 +704,7 @@
 
       <div class="bg-[#F8F7FF] border-[3px] border-[#1A0B3B] rounded-2xl p-4 mt-2 mb-4">
         <div class="text-xs font-bold text-slate-500 mb-1">
-          恭喜工号 <span id="resultEmpId" class="text-[#1018FF] font-black text-sm px-1.5 py-0.5 bg-indigo-100 rounded-md">0000</span> 获得
+          恭喜工号 <span id="resultEmpId" class="text-[#1018FF] font-black text-sm px-1.5 py-0.5 bg-indigo-100 rounded-md">000000</span> 获得
         </div>
         <div class="inline-block bg-gradient-to-r from-[#1018FF] to-[#DF00FF] text-white text-xs font-black px-2.5 py-0.5 rounded-full border border-[#1A0B3B] mb-1.5" id="resultPrizeLevel">
           一等奖
@@ -863,7 +868,7 @@
         <div class="bg-white border-[3px] border-[#1A0B3B] rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h4 class="text-sm sm:text-base font-black text-[#1A0B3B]">🧹 中奖记录管理与清除中心</h4>
+              <h4 class="text-sm sm:text-base font-black text-[#1A0B3B]">🧹 中奖记录管理与清除中心（工号输错可在此单条删除并归还库存）</h4>
               <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-900 mt-1 cursor-pointer">
                 <input type="checkbox" id="restoreStockOnClear" checked class="w-4 h-4 accent-[#7B09FF]" />
                 <span>清除或删除记录时，同步归还对应奖品库存（扣减已中份数）</span>
@@ -1404,7 +1409,14 @@
       showToast(nextStatus === 'claimed' ? `✅ 工号 ${state.records[idx].empId} 已核销发奖` : `⏳ 已恢复为待发放状态`, 'success');
     }
 
-    // ================= 抽奖核心逻辑（含防连点锁与极速响应） =================
+    // ================= 工号输入防呆与抽奖核心逻辑 =================
+    function handleEmpIdInput(inputEl) {
+      const digitsOnly = inputEl.value.replace(/\D/g, '').slice(0, 9);
+      inputEl.value = digitsOnly;
+      document.getElementById('empIdDigitCount').textContent = digitsOnly.length;
+      document.getElementById('empIdError').classList.add('hidden');
+    }
+
     function handleMachineClick() {
       if (state.isSpinning || state.isSubmitting) return;
 
@@ -1418,12 +1430,14 @@
       if (submitBtn) submitBtn.disabled = false;
       state.isSubmitting = false;
 
-      document.getElementById('empIdInput').value = '';
+      const inputEl = document.getElementById('empIdInput');
+      inputEl.value = '';
+      document.getElementById('empIdDigitCount').textContent = '0';
       document.getElementById('empIdError').classList.add('hidden');
       const modal = document.getElementById('empIdModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      setTimeout(() => document.getElementById('empIdInput').focus(), 80);
+      setTimeout(() => inputEl.focus(), 80);
     }
 
     function closeEmpIdModal() {
@@ -1439,8 +1453,9 @@
       const errEl = document.getElementById('empIdError');
       const submitBtn = document.getElementById('confirmSpinBtn');
 
-      if (!rawVal || !/^\d+$/.test(rawVal)) {
-        errEl.textContent = '请输入有效的纯数字工号（例如：10086）';
+      // 防呆校验：仅允许 6 位或 9 位纯数字
+      if (!/^\d{6}$|^\d{9}$/.test(rawVal)) {
+        errEl.textContent = `工号必须为 6 位或 9 位纯数字（当前 ${rawVal.length} 位）`;
         errEl.classList.remove('hidden');
         return;
       }
@@ -1540,7 +1555,6 @@
 
           wonRecord = normalizeRemoteRecord(rpcRes.record);
 
-          // 优先即时更新本地状态并渲染，随后静默对齐云端最新库存
           const pIdx = state.prizes.findIndex(p => String(p.id) === String(wonRecord.prizeId));
           if (pIdx !== -1 && state.prizes[pIdx].won < state.prizes[pIdx].total) {
             state.prizes[pIdx].won += 1;
