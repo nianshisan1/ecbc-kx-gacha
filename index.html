@@ -1862,4 +1862,220 @@
         const level = tr.querySelector('.prize-level-input').value.trim() || '幸运奖';
         const name = tr.querySelector('.prize-name-input').value.trim() || '未命名奖品';
         const total = Math.max(0, parseInt(tr.querySelector('.prize-total-input').value || '0', 10));
-        const won =
+        const won = Math.min(total, Math.max(0, parseInt(tr.querySelector('.prize-won-input').value || '0', 10)));
+        const probInput = tr.querySelector('.prize-prob-input');
+        const probability = probInput ? parseFloat(probInput.value || '0') : (old.probability || 0);
+
+        return { id, icon, level, name, total, won, probability, sort_order: idx + 1 };
+      });
+
+      state.prizes = updated;
+      saveLocalState();
+
+      if (state.isCloudConnected && state.supabaseClient) {
+        const { error } = await state.supabaseClient.from('prizes').upsert(updated);
+        if (error) {
+          showToast('云端奖品库同步失败：' + error.message, 'error');
+          return;
+        }
+      }
+
+      renderAll();
+      showToast('💾 奖品库已保存并实时同步！', 'success');
+    }
+
+    function renderAdminRecordsTable() {
+      const tbody = document.getElementById('adminRecordsTbody');
+      const kw = (document.getElementById('adminRecordSearch').value || '').trim().toLowerCase();
+      const filtered = state.records.filter(r =>
+        !kw || String(r.empId).toLowerCase().includes(kw) || String(r.prizeName).toLowerCase().includes(kw)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">暂无中奖记录</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const isConfirming = state.deleteRowConfirmId === String(r.id);
+        return `
+          <tr>
+            <td class="p-2 font-black text-[#1018FF]">${escapeHtml(r.empId)}</td>
+            <td class="p-2">${escapeHtml(r.prizeIcon || '🎁')} [${escapeHtml(r.prizeLevel)}] ${escapeHtml(r.prizeName)}</td>
+            <td class="p-2 text-slate-500">${escapeHtml(r.time)}</td>
+            <td class="p-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${r.status === 'claimed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${r.status === 'claimed' ? '已发放' : '待发放'}
+              </span>
+            </td>
+            <td class="p-2 text-center">
+              <button
+                onclick="handleDeleteSingleRecord('${r.id}')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-black border border-[#1A0B3B] ${isConfirming ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700 hover:bg-rose-200'}"
+              >
+                ${isConfirming ? '确认删除?' : '删除'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function handleDeleteSingleRecord(recordId) {
+      if (state.deleteRowConfirmId !== String(recordId)) {
+        state.deleteRowConfirmId = String(recordId);
+        renderAdminRecordsTable();
+        setTimeout(() => {
+          if (state.deleteRowConfirmId === String(recordId)) {
+            state.deleteRowConfirmId = null;
+            renderAdminRecordsTable();
+          }
+        }, 3000);
+        return;
+      }
+
+      state.deleteRowConfirmId = null;
+      const target = state.records.find(r => String(r.id) === String(recordId));
+      if (!target) return;
+
+      const shouldRestore = document.getElementById('restoreStockOnClear').checked;
+      state.records = state.records.filter(r => String(r.id) !== String(recordId));
+
+      if (shouldRestore) {
+        const pIdx = state.prizes.findIndex(p => p.id === target.prizeId);
+        if (pIdx !== -1 && state.prizes[pIdx].won > 0) {
+          state.prizes[pIdx].won -= 1;
+        }
+      }
+
+      saveLocalState();
+
+      if (state.isCloudConnected && state.supabaseClient) {
+        await state.supabaseClient.from('records').delete().eq('id', recordId);
+        if (shouldRestore) {
+          const p = state.prizes.find(item => item.id === target.prizeId);
+          if (p) {
+            await state.supabaseClient.from('prizes').update({ won: p.won }).eq('id', p.id);
+          }
+        }
+      }
+
+      renderAll();
+      showToast('🗑️ 已删除该条中奖记录' + (shouldRestore ? '并归还库存' : ''), 'success');
+    }
+
+    async function handleClearAllRecords() {
+      const btn = document.getElementById('clearAllRecordsBtn');
+      if (!state.clearConfirmPending) {
+        state.clearConfirmPending = true;
+        btn.textContent = '⚠️ 再次点击确认清空全部!';
+        btn.classList.add('animate-pulse');
+        state.clearConfirmTimer = setTimeout(() => {
+          state.clearConfirmPending = false;
+          btn.textContent = '🗑️ 清除全部中奖记录';
+          btn.classList.remove('animate-pulse');
+        }, 3500);
+        return;
+      }
+
+      clearTimeout(state.clearConfirmTimer);
+      state.clearConfirmPending = false;
+      btn.textContent = '🗑️ 清除全部中奖记录';
+      btn.classList.remove('animate-pulse');
+
+      const shouldRestore = document.getElementById('restoreStockOnClear').checked;
+      state.records = [];
+
+      if (shouldRestore) {
+        state.prizes = state.prizes.map(p => ({ ...p, won: 0 }));
+      }
+
+      saveLocalState();
+
+      if (state.isCloudConnected && state.supabaseClient) {
+        await state.supabaseClient.from('records').delete().neq('emp_id', '__never__');
+        if (shouldRestore) {
+          for (const p of state.prizes) {
+            await state.supabaseClient.from('prizes').update({ won: 0 }).eq('id', p.id);
+          }
+        }
+      }
+
+      renderAll();
+      showToast('🧹 已清空全部中奖记录' + (shouldRestore ? '，所有奖品库存已重置满额' : ''), 'success');
+    }
+
+    function exportRecordsCSV() {
+      if (state.records.length === 0) {
+        showToast('当前暂无中奖记录可导出', 'error');
+        return;
+      }
+
+      const headers = ['工号', '所中奖品', '奖品等级', '中奖时间', '发放状态'];
+      const rows = state.records.map(r => [
+        `"${String(r.empId).replace(/"/g, '""')}"`,
+        `"${String(r.prizeName).replace(/"/g, '""')}"`,
+        `"${String(r.prizeLevel).replace(/"/g, '""')}"`,
+        `"${String(r.time).replace(/"/g, '""')}"`,
+        `"${r.status === 'claimed' ? '已发放' : '待发放'}"`
+      ]);
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const ts = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ECBC_United_KX_扭蛋中奖记录_${ts}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('📥 Excel (CSV) 中奖名单导出成功！', 'success');
+    }
+
+    function formatDateTime(input) {
+      const d = input ? new Date(input) : new Date();
+      if (isNaN(d.getTime())) return String(input);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bgMap = {
+        success: 'bg-emerald-400 text-[#1A0B3B]',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-[#FFE600] text-[#1A0B3B]'
+      };
+      el.className = `px-4 py-2.5 rounded-2xl border-[3px] border-[#1A0B3B] shadow-[0_4px_0_#1A0B3B] font-black text-xs sm:text-sm transition-all duration-300 ${bgMap[type] || bgMap.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
