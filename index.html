@@ -494,13 +494,11 @@
 
       <!-- 右侧状态胶囊与管理按钮 -->
       <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 self-end lg:self-center shrink-0">
-        <!-- 云端实时同步状态徽章 -->
         <button onclick="openAdminModal()" id="cloudStatusBadge" class="pop-btn flex items-center gap-1.5 bg-amber-50 text-[#1A0B3B] px-3 py-1.5 rounded-xl text-xs font-extrabold">
           <span id="cloudStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-[#1A0B3B]"></span>
           <span id="cloudStatusText">⏳ 连接云端中...</span>
         </button>
 
-        <!-- 剩余扭蛋总数 -->
         <div class="flex items-center gap-2 bg-[#F3E8FF] border-[3px] border-[#1A0B3B] px-3 py-1.5 rounded-xl shadow-[0_3px_0_#1A0B3B]">
           <span class="text-base">🎱</span>
           <div class="flex items-baseline gap-1.5">
@@ -509,13 +507,11 @@
           </div>
         </div>
 
-        <!-- 立即锁屏按钮 -->
         <button onclick="lockAccessGate()" title="离开设备时一键锁屏防误触" class="pop-btn bg-amber-100 text-[#1A0B3B] px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1">
           <span>🔒</span>
           <span>锁屏</span>
         </button>
 
-        <!-- 奖品库与云端管理入口 -->
         <button onclick="openAdminModal()" class="pop-btn bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] text-white px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center gap-1.5">
           <span>⚙️</span>
           <span>奖品库与云端管理</span>
@@ -644,7 +640,7 @@
     </main>
   </div>
 
-  <!-- ================= 弹窗 1：输入工号弹窗（不限位数 + 醒目数字分段预览） ================= -->
+  <!-- ================= 弹窗 1：输入工号弹窗（不限位数 + 软性位数预警 + 二段确认） ================= -->
   <div id="empIdModal" class="fixed inset-0 bg-[#1A0B3B]/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="pop-card w-full max-w-lg p-6 relative">
       <button onclick="closeEmpIdModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 border-2 border-[#1A0B3B] font-black text-sm hover:bg-rose-100">✕</button>
@@ -654,7 +650,7 @@
           🎫
         </div>
         <h3 class="text-xl font-black text-[#1A0B3B]">请输入参与工号</h3>
-        <p class="text-xs font-bold text-slate-500 mt-1">支持任意位数纯数字工号 · 支持刷卡自动输入或手动键入</p>
+        <p class="text-xs font-bold text-slate-500 mt-1">支持任意位数纯数字工号 · 启用二段核对防手误</p>
       </div>
 
       <div class="space-y-3">
@@ -679,10 +675,10 @@
           </button>
         </div>
 
-        <!-- 醒目数字区分核对看板（每 3 位一组高对比色块区分，避免看错输错） -->
-        <div class="bg-[#1A0B3B] border-[3px] border-[#1A0B3B] rounded-2xl p-3.5 text-white shadow-[0_4px_0_rgba(26,11,59,0.2)]">
+        <!-- 醒目数字区分核对看板 -->
+        <div id="empIdPreviewBox" class="bg-[#1A0B3B] border-[3px] border-[#1A0B3B] rounded-2xl p-3.5 text-white shadow-[0_4px_0_rgba(26,11,59,0.2)] transition-all">
           <div class="flex items-center justify-between text-[11px] font-black text-indigo-200 mb-2">
-            <span>👁️ 醒目数字分段核对（每 3 位一组高亮）</span>
+            <span id="empIdPreviewTitle">👁️ 醒目数字分段核对（每 3 位一组高亮）</span>
             <span class="bg-white/15 text-[#00F5D4] px-2 py-0.5 rounded-full">
               共 <span id="empIdDigitCount" class="font-black text-sm text-[#FFE600]">0</span> 位
             </span>
@@ -690,8 +686,16 @@
           <div id="empIdVisualPreview" class="min-h-[54px] flex flex-wrap items-center justify-center gap-2 py-1">
             <span class="text-xs font-bold text-indigo-300/70">等待输入或刷卡读取数字...</span>
           </div>
+          <!-- 二段确认提示条 -->
+          <div id="empIdConfirmBanner" class="hidden mt-2.5 bg-[#FFE600] text-[#1A0B3B] rounded-xl px-3 py-1.5 text-center text-xs font-black border-2 border-white">
+            👀 请员工最后核对上方工号！确认无误后再次点击按钮或按回车启动
+          </div>
         </div>
 
+        <!-- 软性位数预警（非常规 6 位或 9 位时提醒，不阻断提交） -->
+        <p id="empIdLengthWarning" class="hidden text-center text-xs font-black text-amber-900 bg-amber-100 border-2 border-amber-400 rounded-xl py-1.5 px-3"></p>
+
+        <!-- 错误拦截提示 -->
         <p id="empIdError" class="hidden text-center text-xs font-black text-rose-600 bg-rose-50 border border-rose-300 rounded-lg py-1.5 px-2"></p>
 
         <div class="flex gap-2.5 pt-1">
@@ -699,7 +703,7 @@
             取消
           </button>
           <button id="confirmSpinBtn" onclick="confirmEmpIdAndSpin()" class="pop-btn flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] text-white font-black text-base">
-            🎰 确认并启动扭蛋
+            🔍 第一步：核对工号
           </button>
         </div>
       </div>
@@ -881,11 +885,11 @@
           </div>
         </div>
 
-        <!-- 区块 4：中奖记录管理与清除中心 -->
+        <!-- 区块 4：中奖记录管理与快捷改工号 -->
         <div class="bg-white border-[3px] border-[#1A0B3B] rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h4 class="text-sm sm:text-base font-black text-[#1A0B3B]">🧹 中奖记录管理与清除中心（工号输错可在此单条删除并归还库存）</h4>
+              <h4 class="text-sm sm:text-base font-black text-[#1A0B3B]">🧹 中奖记录管理中心（输错工号可直接点「改工号」，无需重抽）</h4>
               <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-900 mt-1 cursor-pointer">
                 <input type="checkbox" id="restoreStockOnClear" checked class="w-4 h-4 accent-[#7B09FF]" />
                 <span>清除或删除记录时，同步归还对应奖品库存（扣减已中份数）</span>
@@ -913,7 +917,7 @@
                   <th class="p-2">所中奖品</th>
                   <th class="p-2">中奖时间</th>
                   <th class="p-2">发放状态</th>
-                  <th class="p-2 text-center">单条操作</th>
+                  <th class="p-2 text-center">快捷操作</th>
                 </tr>
               </thead>
               <tbody id="adminRecordsTbody" class="divide-y divide-slate-200 font-bold"></tbody>
@@ -971,6 +975,7 @@
       statusFilter: 'all',
       isSpinning: false,
       isSubmitting: false,
+      empIdConfirmPending: false,
       adminUnlocked: false,
       clearConfirmTimer: null,
       clearConfirmPending: false,
@@ -1426,11 +1431,46 @@
       showToast(nextStatus === 'claimed' ? `✅ 工号 ${state.records[idx].empId} 已核销发奖` : `⏳ 已恢复为待发放状态`, 'success');
     }
 
-    // ================= 工号输入醒目区分与防呆逻辑 =================
+    // ================= 工号输入醒目区分、软性位数预警与二段确认逻辑 =================
+    function resetEmpIdConfirmState() {
+      state.empIdConfirmPending = false;
+      const previewBox = document.getElementById('empIdPreviewBox');
+      const banner = document.getElementById('empIdConfirmBanner');
+      const btn = document.getElementById('confirmSpinBtn');
+
+      if (previewBox) {
+        previewBox.classList.remove('ring-4', 'ring-[#FFE600]', 'border-[#FFE600]');
+        previewBox.classList.add('border-[#1A0B3B]');
+      }
+      if (banner) banner.classList.add('hidden');
+      if (btn) {
+        btn.textContent = '🔍 第一步：核对工号';
+        btn.className = 'pop-btn flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-[#1018FF] via-[#7B09FF] to-[#DF00FF] text-white font-black text-base';
+      }
+    }
+
+    function enterEmpIdConfirmState() {
+      state.empIdConfirmPending = true;
+      const previewBox = document.getElementById('empIdPreviewBox');
+      const banner = document.getElementById('empIdConfirmBanner');
+      const btn = document.getElementById('confirmSpinBtn');
+
+      if (previewBox) {
+        previewBox.classList.remove('border-[#1A0B3B]');
+        previewBox.classList.add('ring-4', 'ring-[#FFE600]', 'border-[#FFE600]');
+      }
+      if (banner) banner.classList.remove('hidden');
+      if (btn) {
+        btn.textContent = '✅ 核对无误，立即启动！';
+        btn.className = 'pop-btn flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-[#FFE600] to-[#00F5D4] text-[#1A0B3B] font-black text-base animate-pulse';
+      }
+    }
+
     function handleEmpIdInput(inputEl) {
       const digitsOnly = inputEl.value.replace(/\D/g, '');
       inputEl.value = digitsOnly;
       document.getElementById('empIdError').classList.add('hidden');
+      resetEmpIdConfirmState();
       renderEmpIdVisualPreview(digitsOnly);
     }
 
@@ -1438,15 +1478,25 @@
       const inputEl = document.getElementById('empIdInput');
       inputEl.value = '';
       document.getElementById('empIdError').classList.add('hidden');
+      resetEmpIdConfirmState();
       renderEmpIdVisualPreview('');
       inputEl.focus();
     }
 
-    // 每 3 位一组渲染醒目高对比彩色数字块，避免看错位或输错数字
+    // 每 3 位一组渲染醒目高对比彩色数字块 + 软性位数预警
     function renderEmpIdVisualPreview(digits) {
       const previewEl = document.getElementById('empIdVisualPreview');
       const countEl = document.getElementById('empIdDigitCount');
+      const warnEl = document.getElementById('empIdLengthWarning');
       countEl.textContent = digits.length;
+
+      // 软性位数预警：非常规 6 位或 9 位时提醒，不阻断
+      if (digits.length > 0 && digits.length !== 6 && digits.length !== 9) {
+        warnEl.textContent = `⚠️ 当前为 ${digits.length} 位（非常规 6 位或 9 位），请确认是否漏输或多输`;
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
 
       if (!digits) {
         previewEl.innerHTML = `<span class="text-xs font-bold text-indigo-300/70">等待输入或刷卡读取数字...</span>`;
@@ -1488,6 +1538,7 @@
       const submitBtn = document.getElementById('confirmSpinBtn');
       if (submitBtn) submitBtn.disabled = false;
       state.isSubmitting = false;
+      resetEmpIdConfirmState();
 
       const inputEl = document.getElementById('empIdInput');
       inputEl.value = '';
@@ -1500,6 +1551,7 @@
     }
 
     function closeEmpIdModal() {
+      resetEmpIdConfirmState();
       const modal = document.getElementById('empIdModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
@@ -1512,7 +1564,6 @@
       const errEl = document.getElementById('empIdError');
       const submitBtn = document.getElementById('confirmSpinBtn');
 
-      // 不限位数，仅校验为非空纯数字
       if (!rawVal || !/^\d+$/.test(rawVal)) {
         errEl.textContent = '请输入有效的纯数字工号';
         errEl.classList.remove('hidden');
@@ -1527,6 +1578,13 @@
         return;
       }
 
+      // 第一步：防“顺手回车”，先进入醒目二段核对状态
+      if (!state.empIdConfirmPending) {
+        enterEmpIdConfirmState();
+        return;
+      }
+
+      // 第二步：确认无误，正式上锁并启动抽奖
       state.isSubmitting = true;
       if (submitBtn) submitBtn.disabled = true;
 
@@ -1535,6 +1593,7 @@
         if (!selectedPrize) {
           errEl.textContent = '当前奖池库存已空，无法继续抽奖';
           errEl.classList.remove('hidden');
+          resetEmpIdConfirmState();
           state.isSubmitting = false;
           if (submitBtn) submitBtn.disabled = false;
           return;
@@ -1908,10 +1967,16 @@
                 ${r.status === 'claimed' ? '已发放' : '待发放'}
               </span>
             </td>
-            <td class="p-2 text-center">
+            <td class="p-2 text-center whitespace-nowrap space-x-1">
+              <button
+                onclick="handleEditRecordEmpId('${r.id}')"
+                class="px-2 py-1 rounded-lg text-[11px] font-black border border-[#1A0B3B] bg-sky-100 text-sky-900 hover:bg-sky-200"
+              >
+                ✏️ 改工号
+              </button>
               <button
                 onclick="handleDeleteSingleRecord('${r.id}')"
-                class="px-2.5 py-1 rounded-lg text-[11px] font-black border border-[#1A0B3B] ${isConfirming ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700 hover:bg-rose-200'}"
+                class="px-2 py-1 rounded-lg text-[11px] font-black border border-[#1A0B3B] ${isConfirming ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700 hover:bg-rose-200'}"
               >
                 ${isConfirming ? '确认删除?' : '删除'}
               </button>
@@ -1919,6 +1984,42 @@
           </tr>
         `;
       }).join('');
+    }
+
+    // 后台快捷修改单条记录工号（同步云端，无需删记录重抽）
+    async function handleEditRecordEmpId(recordId) {
+      const idx = state.records.findIndex(r => String(r.id) === String(recordId));
+      if (idx === -1) return;
+
+      const oldEmpId = String(state.records[idx].empId);
+      const input = prompt(`请输入新的纯数字工号（原工号：${oldEmpId}）：`, oldEmpId);
+      if (input === null) return;
+
+      const newEmpId = input.trim();
+      if (!newEmpId || !/^\d+$/.test(newEmpId)) {
+        showToast('❌ 修改失败：工号必须为纯数字', 'error');
+        return;
+      }
+      if (newEmpId === oldEmpId) return;
+
+      state.records[idx].empId = newEmpId;
+      saveLocalState();
+      renderAll();
+
+      if (state.isCloudConnected && state.supabaseClient) {
+        const { error } = await state.supabaseClient
+          .from('records')
+          .update({ emp_id: newEmpId })
+          .eq('id', recordId);
+
+        if (error) {
+          showToast('云端修改工号失败，请检查网络', 'error');
+          await refreshFromCloud();
+          return;
+        }
+      }
+
+      showToast(`✅ 已将工号 ${oldEmpId} 更正为 ${newEmpId}`, 'success');
     }
 
     async function handleDeleteSingleRecord(recordId) {
